@@ -1,7 +1,7 @@
 {
   "name": "claude-desktop-gateway",
-  "version": "0.1.1",
-  "description": "Run Claude Desktop on OpenRouter models or a ChatGPT Codex OAuth backend via a local third-party inference gateway, with a CLI and an optional Electron tray app.",
+  "version": "0.2.0",
+  "description": "模型坞：把任意 OpenAI / Anthropic 兼容平台的模型接入 Claude Desktop 的本地 macOS 菜单栏工具。",
   "keywords": [
     "claude-desktop",
     "claude",
@@ -44,7 +44,12 @@
     "start": "electron .",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test:unit": "vitest run tests/unit",
-    "app:legacy": "npm run icons && electron app/main.mjs"
+    "app:legacy": "npm run icons && electron app/main.mjs",
+    "predev": "npm run icons",
+    "prebuild": "npm run icons",
+    "test:ui": "vitest run tests/ui",
+    "test:e2e": "npm run build && node tests/e2e/smoke.mjs",
+    "verify": "npm run typecheck && npm test && npm run build"
   },
   "engines": {
     "node": ">=18.17"
@@ -67,25 +72,19 @@
     "vitest": "^5.1.2"
   },
   "build": {
-    "appId": "dev.claudedesktopshim.gateway",
-    "productName": "Claude OpenRouter Gateway",
+    "appId": "dev.claudedesktop.modelhub",
+    "productName": "模型坞",
+    "artifactName": "ModelHub-${version}-${arch}.${ext}",
+    "directories": {
+      "output": "release"
+    },
     "files": [
-      "app/**/*",
-      "src/**/*",
-      "scripts/configure-openrouter.mjs",
-      "scripts/configure-commandcode.mjs",
-      "scripts/restore-claude.mjs",
-      "scripts/run-codex-gateway.mjs",
+      "out/**/*",
+      "app/assets/tray-*.png",
       "package.json"
     ],
     "extraMetadata": {
-      "main": "app/main.mjs"
-    },
-    "publish": {
-      "provider": "github",
-      "owner": "luckeyfaraday",
-      "repo": "claude-desktop-gateway",
-      "releaseType": "release"
+      "main": "out/main/index.js"
     },
     "linux": {
       "target": [

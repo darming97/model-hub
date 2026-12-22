@@ -307,8 +307,8 @@ export function ModelsPage() {
               清空此位置
             </button>
           ) : null}
-          <button className="btn btn-primary" type="button" disabled={busy || !dirty} onClick={() => void apply()}>
-            {busy ? "正在应用…" : dirty ? "应用并重启 Claude" : "已是当前配置"}
+          <button className="btn btn-primary" type="button" disabled={busy || !dirty || emptyDraft} onClick={() => void apply()}>
+            {busy ? "正在应用…" : emptyDraft && dirty ? "至少保留一个模型" : dirty ? "应用并重启 Claude" : "已是当前配置"}
           </button>
         </div>
       </div>

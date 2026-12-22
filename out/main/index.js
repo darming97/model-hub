@@ -2522,7 +2522,9 @@ var GatewaySupervisor = class {
 		child.on("exit", (code) => {
 			if (this.child === child) {
 				this.child = void 0;
-				this.rejectPending(/* @__PURE__ */ new Error(`gateway exited (code ${code ?? "?"})`));
+				const exitError = /* @__PURE__ */ new Error(`gateway exited (code ${code ?? "?"})`);
+				this.rejectPending(exitError);
+				for (const waiter of this.readyWaiters.splice(0)) waiter.reject(exitError);
 				if (!(this.currentStatus.state === "stopped")) this.updateStatus({
 					...this.currentStatus,
 					state: "failed",
@@ -2595,12 +2597,18 @@ var GatewaySupervisor = class {
 				const response = await fetch(`http://${this.host}:${this.configuredPort}/health`, { signal: AbortSignal.timeout(1500) });
 				if (response.ok) {
 					const body = await response.json();
+					const previousUsage = this.lastUsage ? JSON.stringify(this.lastUsage) : "";
 					if (body.usage) this.lastUsage = body.usage;
-					if (this.currentStatus.state === "unhealthy") this.updateStatus({
-						...this.currentStatus,
-						state: "running",
-						error: void 0
-					});
+					let changed = (this.lastUsage ? JSON.stringify(this.lastUsage) : "") !== previousUsage;
+					if (this.currentStatus.state === "unhealthy") {
+						this.updateStatus({
+							...this.currentStatus,
+							state: "running",
+							error: void 0
+						});
+						changed = false;
+					}
+					if (changed) this.onStatus?.();
 				}
 			} catch {}
 		};

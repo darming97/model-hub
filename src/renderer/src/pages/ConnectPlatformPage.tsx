@@ -56,6 +56,18 @@ function initialForm(existing: Provider | undefined, templateId: string | null):
       templateId: "custom",
     };
   }
+  if (templateId === "custom") {
+    return {
+      name: "自定义平台",
+      protocol: "openai",
+      baseUrl: "",
+      authKind: "apiKey",
+      authStyle: "bearer",
+      modelListUrl: "",
+      note: "",
+      templateId: "custom",
+    };
+  }
   const template = getProviderTemplate(templateId ?? "openrouter") ?? PROVIDER_TEMPLATES[0]!;
   return {
     name: template.name,

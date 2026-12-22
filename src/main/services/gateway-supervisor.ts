@@ -113,7 +113,9 @@ export class GatewaySupervisor implements GatewayPort {
     child.on("exit", (code) => {
       if (this.child === child) {
         this.child = undefined;
-        this.rejectPending(new Error(`gateway exited (code ${code ?? "?"})`));
+        const exitError = new Error(`gateway exited (code ${code ?? "?"})`);
+        this.rejectPending(exitError);
+        for (const waiter of this.readyWaiters.splice(0)) waiter.reject(exitError);
         const wasStopping = this.currentStatus.state === "stopped";
         if (!wasStopping) {
           this.updateStatus({
@@ -187,10 +189,14 @@ export class GatewaySupervisor implements GatewayPort {
         });
         if (response.ok) {
           const body = (await response.json()) as { usage?: UsageSummary };
+          const previousUsage = this.lastUsage ? JSON.stringify(this.lastUsage) : "";
           if (body.usage) this.lastUsage = body.usage;
+          let changed = (this.lastUsage ? JSON.stringify(this.lastUsage) : "") !== previousUsage;
           if (this.currentStatus.state === "unhealthy") {
             this.updateStatus({ ...this.currentStatus, state: "running", error: undefined });
+            changed = false;
           }
+          if (changed) this.onStatus?.();
         }
       } catch {
         // Startup/transient errors are tolerated; the status stays whatever configure/ready set it to.

@@ -6,3 +6,7 @@ app/assets/*.png
 
 .DS_Store
 .superpowers/
+out/
+release/
+test-results/
+playwright-report/

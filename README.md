@@ -1,9 +1,60 @@
-# claude-desktop-gateway
+# 模型坞 · claude-desktop-gateway
 
 [![CI](https://github.com/luckeyfaraday/claude-desktop-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/luckeyfaraday/claude-desktop-gateway/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Node.js >=18.17](https://img.shields.io/badge/node-%3E%3D18.17-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](#requirements)
+
+> ## 模型坞（新桌面应用，v0.2 开发中）
+>
+> 本分支正在把旧的「Electron 设置窗 + Tkinter 切换器 + launchd」收拢成一个模型坞桌面应用：
+> 在界面里接入任意 OpenAI / Anthropic 兼容平台（API Key + Base URL），自动读取模型，再把模型分配到
+> Claude Desktop 的 Opus / Sonnet / Haiku 三个位置并应用。设计见
+> [架构与产品设计](./docs/superpowers/specs/2026-12-22-model-hub-architecture-design.md)，
+> 进度见 [实施计划](./docs/superpowers/plans/2026-12-22-model-hub.md)。
+>
+> ### 怎么用（新应用）
+>
+> 1. 左侧 **平台 → 接入新平台**：选模板或自定义兼容平台，填 API Key 与 Base URL，点「验证并读取模型」，
+>    勾选要加入模型库的模型并保存。不需要 Key 的平台（如 Ollama）或没有模型列表接口的平台也能手动填模型 ID。
+> 2. 左侧 **模型**：选 Opus / Sonnet / Haiku 档位 → 从模型库选模型 → 「应用并重启 Claude」。
+> 3. 回到 **概览** 点「打开 Claude Desktop」，在 Claude Desktop 自己的模型选择器里选择刚刚分配的显示名。
+> 4. 官方模式恢复：在旧 launchd 和切换器未自动停用前，仍可用 `npm run restore`；它只改 Claude 的 3P 模式，不动模型坞保存的平台与位置。
+>
+> ### 安全试用（不碰当前正在用的 8787 网关与 Claude 配置）
+>
+> ```bash
+> npm run build
+> TMP=$(mktemp -d)
+> MODEL_HUB_USER_DATA="$TMP/userData" \
+> MODEL_HUB_PORT=8799 \
+> CLAUDE_3P_DIR="$TMP/Claude-3p" \
+> MODEL_HUB_DISABLE_CLAUDE_CONTROL=1 \
+> npm start
+> ```
+>
+> 这会在 8799、临时用户目录和临时 Claude 配置里启动新界面；不会触碰 `~/Library/Application Support/Claude-3p`、
+> 旧 `channels.json` 或正在运行的 launchd 服务。`MODEL_HUB_DISABLE_CLAUDE_CONTROL=1` 只跳过对真实 Claude 应用的退出/重开，
+> 配置写入仍发生在 `CLAUDE_3P_DIR` 指向的临时目录。**不要在当前 launchd 还占用 8787 时直接运行不带变量的 `npm run app`**：
+> 新应用的网关会因端口被占用而启动失败（旧服务不会被破坏）。
+>
+> ### 开发与验证
+>
+> ```bash
+> npm run typecheck     # Node + Web TypeScript
+> npm test              # Vitest：单元 + 网关集成 + RTL 组件测试
+> npm run build         # electron-vite 构建主进程、preload、网关与 React 渲染层
+> npm run test:e2e      # 需先 build；Playwright 启动真实 Electron，用临时目录+本地假平台跑完整流程
+> npm run dev           # electron-vite 开发模式；需 MODEL_HUB_PORT 与临时目录，见上
+> ```
+>
+> 当前实现：通用 Provider（Anthropic / OpenAI 兼容）注册与验证、模型库、三槽位应用事务与回滚、safeStorage 加密存储、
+> 菜单栏托盘与窗口、四屏 React UI、通用网关（Anthropic 透传 / OpenAI 转换、SSE、usage、错误脱敏）。
+> 旧配置导入规划器（`src/main/services/legacy-import.ts`）已有单测，但**尚未接到 UI/命令**，旧 launchd 与
+> `Claude Switcher.app` 也还没有自动停用；OpenRouter/Codex OAuth 的特殊登录适配器、登录自启开关与打包签名仍在后续任务。
+>
+> 以下为上游项目原有 CLI / 网关文档（旧路径，迁移完成前仍是当前 8787 正在使用的版本）。
+
 
 **claude-desktop-gateway runs Claude Desktop on OpenRouter models, a ChatGPT
 Codex OAuth backend, or Command Code models**, using Claude Desktop's own
