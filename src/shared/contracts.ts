@@ -52,6 +52,8 @@ export interface Provider {
   modelListUrl?: string;
   note?: string;
   discoveryParser?: "commandcode";
+  sessionHeader?: string;
+  userAgent?: string;
   models: StoredModel[];
   lastValidation?: ProviderValidation;
   createdAt: string;
@@ -97,6 +99,8 @@ export interface ProviderDraft {
   modelListUrl?: string;
   note?: string;
   discoveryParser?: "commandcode";
+  sessionHeader?: string;
+  userAgent?: string;
   credential?: CredentialInput;
 }
 
@@ -224,6 +228,8 @@ export interface GatewayRouteUpstream {
   baseUrl: string;
   auth: ProviderAuth;
   apiKey?: string;
+  userAgent?: string;
+  sessionHeader?: string;
 }
 
 export interface GatewayRoute {
@@ -277,6 +283,8 @@ export interface ProviderTemplate {
   description: string;
   keyRequired: boolean;
   discoveryParser?: "commandcode";
+  sessionHeader?: string;
+  userAgent?: string;
 }
 
 export function buildDefaultSlots(): Slots {

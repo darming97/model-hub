@@ -106,6 +106,21 @@ describe("SlotService", () => {
     ]);
   });
 
+  it("propagates provider client compatibility headers into the gateway route", () => {
+    const state = stateWithProvider();
+    state.providers[0]!.sessionHeader = "x-opencode-session";
+    state.providers[0]!.userAgent = "ModelHub/0.2.0";
+    const slots = buildDefaultSlots();
+    slots.opus.modelRef = { providerId: "p1", modelId: "claude-sonnet-5-5" };
+    const routes = deriveRoutes(state, slots, () => "secret");
+    expect(routes.ok).toBe(true);
+    if (!routes.ok) return;
+    expect(routes.value[0]!.upstream).toMatchObject({
+      userAgent: "ModelHub/0.2.0",
+      sessionHeader: "x-opencode-session",
+    });
+  });
+
   it("fails route derivation when a required stored key is missing", () => {
     const state = stateWithProvider();
     const slots = buildDefaultSlots();

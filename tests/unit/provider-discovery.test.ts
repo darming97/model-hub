@@ -8,6 +8,7 @@ import {
 } from "../../src/main/providers/url.js";
 import { discoverProvider, parseModelList } from "../../src/main/providers/discover.js";
 import { parseCommandCodeCatalog } from "../../src/main/providers/commandcode.js";
+import { getProviderTemplate } from "../../src/shared/templates.js";
 
 const draft = (patch: Partial<ProviderDraft> = {}): ProviderDraft => ({
   name: "OpenRouter",
@@ -361,5 +362,78 @@ describe("Command Code mixed catalog parser", () => {
         },
       ]);
     }
+  });
+});
+
+describe("OpenCode Go", () => {
+  it("ships the OpenCode Go template with its required session header and client identity", () => {
+    const template = getProviderTemplate("opencode-go");
+    expect(template).toMatchObject({
+      label: "OpenCode Go",
+      name: "OpenCode Go",
+      protocol: "openai",
+      baseUrl: "https://opencode.ai/inference/go/openai/v1",
+      auth: { kind: "apiKey", style: "bearer" },
+      sessionHeader: "x-opencode-session",
+      userAgent: "ModelHub/0.2.0",
+    });
+  });
+
+  it("parses Go chat model metadata and excludes embeddings and decision models", async () => {
+    const seen: Array<{ url: string; init?: RequestInit }> = [];
+    const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      seen.push({ url: String(input), init });
+      return jsonResponse({
+        object: "list",
+        data: [
+          {
+            id: "deepseek-v4.1-flash",
+            name: "DeepSeek V4.1 Flash 1214",
+            type: "chat",
+            limit: { context: 1000000, output: 384000 },
+            modalities: { input: ["text", "image/jpeg", "image/png"] },
+            capabilities: { reasoning: { supported: true } },
+          },
+          {
+            id: "glm-5.3",
+            name: "GLM-5.3",
+            type: "chat",
+            limit: { context: 1000000 },
+            modalities: { input: ["text"] },
+            capabilities: { reasoning: { supported: true } },
+          },
+          { id: "text-embedding-3-small", name: "Embedding", type: "embedding", limit: { context: 8192 } },
+          { id: "jev-1.14", name: "Jev 1.14", type: "decision", limit: { context: 64000 } },
+        ],
+      });
+    }) as unknown as typeof fetch;
+    const result = await discoverProvider(
+      draft({
+        name: "OpenCode Go",
+        protocol: "openai",
+        baseUrl: "https://opencode.ai/inference/go/openai/v1",
+        credential: { action: "set", apiKey: "oc-secret" },
+      }),
+      { fetchImpl },
+    );
+    expect(seen[0]?.url).toBe("https://opencode.ai/inference/go/openai/v1/models");
+    expect(result).toEqual({
+      ok: true,
+      models: [
+        {
+          id: "deepseek-v4.1-flash",
+          displayName: "DeepSeek V4.1 Flash 1214",
+          capabilities: { vision: true, reasoning: true, contextLength: 1000000 },
+        },
+        {
+          id: "glm-5.3",
+          displayName: "GLM-5.3",
+          capabilities: { vision: false, reasoning: true, contextLength: 1000000 },
+        },
+      ],
+      warnings: [],
+      authUnsaved: true,
+    });
+    expect(JSON.stringify(result)).not.toContain("oc-secret");
   });
 });

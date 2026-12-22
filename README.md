@@ -17,8 +17,9 @@
 
 ## 功能
 
-- **任意兼容平台**：支持 API Key 的 OpenAI 兼容与 Anthropic 兼容接口；内置 OpenRouter、DeepSeek、OpenAI、Anthropic、Ollama、Command Code 模板，也可完全自定义 Base URL。
-- **自动读取模型**：验证连接后读取 `/models`；平台不提供模型列表时可手动填模型 ID，也可以使用无需 API Key 的本地服务（如 Ollama）。
+- **任意兼容平台**：支持 API Key 的 OpenAI 兼容与 Anthropic 兼容接口；内置 OpenRouter、DeepSeek、OpenAI、Anthropic、OpenCode Go、Ollama、Command Code 模板，也可完全自定义 Base URL。
+- **自动读取模型**：验证连接后读取 `/models`，同步上下文、视觉、推理能力字段；平台不提供模型列表时可手动填模型 ID，也可以使用无需 API Key 的本地服务（如 Ollama）。
+- **OpenCode Go 订阅**：内置模板指向 `https://opencode.ai/inference/go/openai/v1`，自动为每个会话发送稳定的 `x-opencode-session` 与 `ModelHub/0.2.0` User-Agent。
 - **本地模型库**：模型按平台分组，支持搜索与筛选。
 - **三个 Claude 位置**：从模型库为 Opus / Sonnet / Haiku 档选择模型，变更摘要确认后再点「应用并重启 Claude」。只有「应用」会改写 Claude Desktop 的 3P 配置。
 - **通用本地网关**：Anthropic 消息透传、OpenAI Chat Completions 双向转换、工具调用、SSE 流式、图片与用量统计、错误脱敏。
@@ -40,7 +41,7 @@
 安装平台并验证连接 → 模型入库 → 分配到三个位置 → 应用并重启 Claude → Claude Desktop 使用模型
 ```
 
-**已经验证**：Vitest 单元/集成/React 测试（16 个文件、103 个测试）、TypeScript 检查、electron-vite 构建、Playwright Electron 端到端流程（临时目录 + 本地假平台 + 真实本地网关）、electron-builder 打包与打包应用启动冒烟。
+**已经验证**：Vitest 单元/集成/React 测试（16 个文件、109 个测试）、TypeScript 检查、electron-vite 构建、Playwright Electron 端到端流程（临时目录 + 本地假平台 + 真实本地网关）、electron-builder 打包与打包应用启动冒烟。
 
 **尚在路线图里**（欢迎贡献）：
 

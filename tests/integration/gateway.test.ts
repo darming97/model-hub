@@ -341,6 +341,49 @@ describe("generic gateway", () => {
     expect(text).toContain("authentication_error");
   });
 
+  it("sends per-provider client headers and a stable derived session id per conversation", async () => {
+    const upstream = await fakeUpstream((_req, _body, res) => {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          id: "chatcmpl-1",
+          choices: [{ finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+        }),
+      );
+    });
+    const { base } = await startGateway([
+      route({
+        modelId: "go-model",
+        protocol: "openai",
+        upstream: {
+          baseUrl: `${upstream.base}/v1`,
+          auth: { kind: "none" },
+          userAgent: "ModelHub/0.2.0",
+          sessionHeader: "x-opencode-session",
+        },
+      }),
+    ]);
+    const first = { role: "user", content: "conversation alpha" };
+    const first2 = { role: "user", content: "conversation beta" };
+    for (const messages of [
+      [first],
+      [first, { role: "assistant", content: "ok" }, { role: "user", content: "follow up" }],
+      [first2],
+    ]) {
+      const response = await postMessages(base, { ...SIMPLE_REQUEST, messages });
+      expect(response.status).toBe(200);
+      await response.text();
+    }
+    const h = upstream.requests.map((request) => request.headers);
+    expect(h[0]?.["user-agent"]).toBe("ModelHub/0.2.0");
+    const session = h[0]?.["x-opencode-session"];
+    expect(typeof session).toBe("string");
+    expect(String(session)).toMatch(/^ses_[a-f0-9]{32}$/);
+    expect(h[1]?.["x-opencode-session"]).toBe(session);
+    expect(h[2]?.["x-opencode-session"]).not.toBe(session);
+  });
+
   it("reconfigures routes atomically by revision and handles malformed requests cleanly", async () => {
     const upstream = await fakeUpstream((_req, _body, res) => {
       res.writeHead(200, { "content-type": "application/json" });

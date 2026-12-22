@@ -82,6 +82,32 @@ describe("ConnectPlatformPage", () => {
     expect(JSON.stringify(models)).not.toContain("sk-new-secret");
   });
 
+  it("applies the OpenCode Go template with session header and user agent", async () => {
+    useAppStore.setState({ connectTemplateId: "opencode-go" });
+    const bridge = {
+      getSnapshot: vi.fn(async () => snapshot),
+      testProvider: vi.fn(async () => ({ ok: false as const, code: "rate_limited" as const, message: "stop" })),
+      onSnapshot: vi.fn(() => () => {}),
+      onToast: vi.fn(() => () => {}),
+    };
+    Object.assign(window, { modelDock: bridge });
+    render(<ConnectPlatformPage />);
+    expect((screen.getByLabelText("显示名称") as HTMLInputElement).value).toBe("OpenCode Go");
+    expect((screen.getByLabelText("Base URL") as HTMLInputElement).value).toBe(
+      "https://opencode.ai/inference/go/openai/v1",
+    );
+    fireEvent.change(screen.getByLabelText("API Key"), { target: { value: "oc-test-key" } });
+    fireEvent.click(screen.getByRole("button", { name: /验证并读取模型/ }));
+    await waitFor(() => expect(bridge.testProvider).toHaveBeenCalledTimes(1));
+    expect(bridge.testProvider.mock.calls[0]![0]).toMatchObject({
+      name: "OpenCode Go",
+      protocol: "openai",
+      baseUrl: "https://opencode.ai/inference/go/openai/v1",
+      sessionHeader: "x-opencode-session",
+      userAgent: "ModelHub/0.2.0",
+    });
+  });
+
   it("keeps a stored key on edit when the key field is left empty", async () => {
     const storedProvider = {
       id: "p1",

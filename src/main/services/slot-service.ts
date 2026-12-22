@@ -71,6 +71,8 @@ export function deriveRoutes(
         baseUrl: provider.baseUrl,
         auth: provider.auth,
         ...(apiKey ? { apiKey } : {}),
+        ...(provider.sessionHeader ? { sessionHeader: provider.sessionHeader } : {}),
+        ...(provider.userAgent ? { userAgent: provider.userAgent } : {}),
       },
     });
   }

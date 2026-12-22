@@ -32,6 +32,8 @@ interface FormState {
   modelListUrl: string;
   note: string;
   discoveryParser?: "commandcode";
+  sessionHeader: string;
+  userAgent: string;
   templateId: string;
 }
 
@@ -53,6 +55,8 @@ function initialForm(existing: Provider | undefined, templateId: string | null):
       modelListUrl: existing.modelListUrl ?? "",
       note: existing.note ?? "",
       ...(existing.discoveryParser ? { discoveryParser: existing.discoveryParser } : {}),
+      sessionHeader: existing.sessionHeader ?? "",
+      userAgent: existing.userAgent ?? "",
       templateId: "custom",
     };
   }
@@ -65,6 +69,8 @@ function initialForm(existing: Provider | undefined, templateId: string | null):
       authStyle: "bearer",
       modelListUrl: "",
       note: "",
+      sessionHeader: "",
+      userAgent: "",
       templateId: "custom",
     };
   }
@@ -78,6 +84,8 @@ function initialForm(existing: Provider | undefined, templateId: string | null):
     modelListUrl: "",
     note: "",
     ...(template.discoveryParser ? { discoveryParser: template.discoveryParser } : {}),
+    sessionHeader: template.sessionHeader ?? "",
+    userAgent: template.userAgent ?? "",
     templateId: template.id,
   };
 }
@@ -137,6 +145,8 @@ export function ConnectPlatformPage() {
         authStyle: "bearer",
         modelListUrl: "",
         note: "",
+        sessionHeader: "",
+        userAgent: "",
         templateId: "custom",
       });
       return;
@@ -150,6 +160,8 @@ export function ConnectPlatformPage() {
       modelListUrl: "",
       note: "",
       ...(template.discoveryParser ? { discoveryParser: template.discoveryParser } : {}),
+      sessionHeader: template.sessionHeader ?? "",
+      userAgent: template.userAgent ?? "",
       templateId: template.id,
     });
   }
@@ -175,6 +187,8 @@ export function ConnectPlatformPage() {
       ...(form.modelListUrl.trim() ? { modelListUrl: form.modelListUrl.trim() } : {}),
       ...(form.note.trim() ? { note: form.note.trim() } : {}),
       ...(form.discoveryParser ? { discoveryParser: form.discoveryParser } : {}),
+      ...(form.sessionHeader.trim() ? { sessionHeader: form.sessionHeader.trim() } : {}),
+      ...(form.userAgent.trim() ? { userAgent: form.userAgent.trim() } : {}),
       ...(credential ? { credential } : {}),
     };
     return { draft };
@@ -469,6 +483,38 @@ export function ConnectPlatformPage() {
                   value={form.note}
                   onChange={(event) => patchForm({ note: event.target.value })}
                 />
+              </div>
+              <div className="field-row">
+                <div className="field">
+                  <div className="field-top">
+                    <label htmlFor="sessionHeader">会话请求头（可选）</label>
+                  </div>
+                  <input
+                    className="text-input mono"
+                    id="sessionHeader"
+                    type="text"
+                    value={form.sessionHeader}
+                    placeholder="例如 x-opencode-session"
+                    spellCheck={false}
+                    autoComplete="off"
+                    onChange={(event) => patchForm({ sessionHeader: event.target.value })}
+                  />
+                </div>
+                <div className="field">
+                  <div className="field-top">
+                    <label htmlFor="userAgent">User-Agent（可选）</label>
+                  </div>
+                  <input
+                    className="text-input mono"
+                    id="userAgent"
+                    type="text"
+                    value={form.userAgent}
+                    placeholder="ModelHub/0.2.0"
+                    spellCheck={false}
+                    autoComplete="off"
+                    onChange={(event) => patchForm({ userAgent: event.target.value })}
+                  />
+                </div>
               </div>
               {editing && existing?.auth.kind === "apiKey" && form.authKind === "none" ? (
                 <p className="form-error">

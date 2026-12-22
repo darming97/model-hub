@@ -87,6 +87,21 @@ describe("ProviderService", () => {
     expect(discover).toHaveBeenCalledTimes(1);
   });
 
+  it("stores client compatibility headers from a provider template", async () => {
+    const { service, state, draft, selected } = await setup();
+    const created = await service.saveProvider(
+      state,
+      draft({ sessionHeader: "x-opencode-session", userAgent: "ModelHub/0.2.0" }),
+      selected,
+    );
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    expect(created.value.state.providers[0]).toMatchObject({
+      sessionHeader: "x-opencode-session",
+      userAgent: "ModelHub/0.2.0",
+    });
+  });
+
   it("keeps an existing key when editing with blank/omitted credential and allows explicit clearing only to keyless auth", async () => {
     const { service, state, draft, selected, secrets } = await setup();
     const created = await service.saveProvider(state, draft(), selected);

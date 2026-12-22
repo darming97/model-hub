@@ -43,22 +43,58 @@ export function parseModelList(
   }
   const seen = new Set<string>();
   const models: DiscoveredModel[] = [];
+  const nonChatTypes = new Set([
+    "embedding",
+    "embeddings",
+    "decision",
+    "image",
+    "images",
+    "video",
+    "audio",
+    "speech",
+    "transcription",
+    "moderation",
+    "rerank",
+  ]);
   for (const raw of record.data) {
     const entry = asRecord(raw);
     if (!entry) continue;
     const id = typeof entry.id === "string" ? entry.id.trim() : "";
     if (!id || seen.has(id)) continue;
+    const entryType = typeof entry.type === "string" ? entry.type.toLowerCase() : "";
+    if (entryType && nonChatTypes.has(entryType)) continue;
 
     const displayName = normalizeDisplayName(
       entry.display_name ?? entry.name ?? undefined,
       id,
     );
     const capabilities: ModelCapabilities = {};
-    const contextLength = positiveInt(entry.context_length ?? entry.context_window);
+    const limit = asRecord(entry.limit);
+    const contextLength = positiveInt(
+      limit?.context ?? entry.context_length ?? entry.context_window,
+    );
     if (contextLength) capabilities.contextLength = contextLength;
+
     // Some compatible platforms voluntarily expose capability hints.
-    if (typeof entry.vision === "boolean") capabilities.vision = entry.vision;
-    if (typeof entry.reasoning === "boolean") capabilities.reasoning = entry.reasoning;
+    if (typeof entry.vision === "boolean") {
+      capabilities.vision = entry.vision;
+    } else {
+      const modalities = asRecord(entry.modalities);
+      if (Array.isArray(modalities?.input)) {
+        capabilities.vision = stringList(modalities.input).some((kind) =>
+          kind.toLowerCase().startsWith("image/"),
+        );
+      }
+    }
+    if (typeof entry.reasoning === "boolean") {
+      capabilities.reasoning = entry.reasoning;
+    } else {
+      const capabilityInfo = asRecord(entry.capabilities);
+      const reasoningInfo = asRecord(capabilityInfo?.reasoning);
+      if (typeof reasoningInfo?.supported === "boolean") {
+        capabilities.reasoning = reasoningInfo.supported;
+      }
+    }
 
     const model: DiscoveredModel = { id };
     if (displayName) model.displayName = displayName;

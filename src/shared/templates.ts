@@ -52,6 +52,18 @@ export const PROVIDER_TEMPLATES: readonly ProviderTemplate[] = [
     keyRequired: false,
   },
   {
+    id: "opencode-go",
+    label: "OpenCode Go",
+    name: "OpenCode Go",
+    protocol: "openai",
+    baseUrl: "https://opencode.ai/inference/go/openai/v1",
+    auth: { kind: "apiKey", style: "bearer" },
+    description: "OpenCode Go 订阅；OpenAI 兼容入口，自动附带稳定的会话标识。",
+    keyRequired: true,
+    sessionHeader: "x-opencode-session",
+    userAgent: "ModelHub/0.2.0",
+  },
+  {
     id: "commandcode",
     label: "Command Code",
     name: "Command Code",

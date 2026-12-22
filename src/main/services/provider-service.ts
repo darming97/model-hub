@@ -211,6 +211,8 @@ export class ProviderService {
     }
     const timestamp = this.now().toISOString();
     const parser = draft.discoveryParser ?? existing?.discoveryParser;
+    const sessionHeader = draft.sessionHeader ?? existing?.sessionHeader;
+    const userAgent = draft.userAgent ?? existing?.userAgent;
     const provider: Provider = {
       id,
       name: draft.name.trim(),
@@ -220,6 +222,8 @@ export class ProviderService {
       ...(listUrl.value ? { modelListUrl: listUrl.value } : existing?.modelListUrl ? { modelListUrl: existing.modelListUrl } : {}),
       ...(draft.note?.trim() ? { note: draft.note.trim() } : existing?.note ? { note: existing.note } : {}),
       ...(parser ? { discoveryParser: parser } : {}),
+      ...(sessionHeader ? { sessionHeader } : {}),
+      ...(userAgent ? { userAgent } : {}),
       models: normalized,
       lastValidation: testResult.ok
         ? { ok: true, checkedAt: timestamp }
@@ -261,6 +265,8 @@ export class ProviderService {
       ...(existing.modelListUrl ? { modelListUrl: existing.modelListUrl } : {}),
       ...(existing.note ? { note: existing.note } : {}),
       ...(existing.discoveryParser ? { discoveryParser: existing.discoveryParser } : {}),
+      ...(existing.sessionHeader ? { sessionHeader: existing.sessionHeader } : {}),
+      ...(existing.userAgent ? { userAgent: existing.userAgent } : {}),
       ...(existing.auth.kind === "apiKey" ? { credential: { action: "keep" as const } } : {}),
     };
     const result = await this.discover(draft, { resolveKey: () => key, now: this.now });

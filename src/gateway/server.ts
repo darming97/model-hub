@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { GatewayRoute, UsageSummary } from "../shared/contracts.js";
@@ -133,6 +134,25 @@ function isEventStreamResponse(response: Response): boolean {
   return (response.headers.get("content-type") || "").toLowerCase().includes("text/event-stream");
 }
 
+function derivedSessionId(routeName: string, payload: Record<string, unknown>): string {
+  const messages = Array.isArray(payload.messages) ? payload.messages : [];
+  let seed: string | undefined;
+  for (const message of messages) {
+    const record = message && typeof message === "object" ? (message as Record<string, unknown>) : undefined;
+    if (record?.role === "user") {
+      seed = JSON.stringify(record.content ?? record);
+      break;
+    }
+  }
+  if (!seed) seed = JSON.stringify(payload.system ?? payload.messages ?? "");
+  const digest = crypto
+    .createHash("sha256")
+    .update(`${routeName}\n${seed ?? ""}`)
+    .digest("hex")
+    .slice(0, 32);
+  return `ses_${digest}`;
+}
+
 export function createGatewayServer(options: GatewayServerOptions = {}): GatewayServer {
   const host = options.host ?? "127.0.0.1";
   const initialRoutes = options.routes ?? [];
@@ -247,8 +267,18 @@ export function createGatewayServer(options: GatewayServerOptions = {}): Gateway
       const headers: Record<string, string> = {
         "content-type": "application/json",
         accept: wantsStream ? "text/event-stream" : "application/json",
+        "user-agent": route.upstream.userAgent || "ModelHub/0.2.0",
         ...buildAuthHeaders(route.upstream.auth, route.upstream.apiKey),
       };
+      if (route.upstream.sessionHeader) {
+        const headerName = route.upstream.sessionHeader.toLowerCase();
+        const inbound = req.headers[headerName];
+        const provided = Array.isArray(inbound) ? inbound[0] : inbound;
+        headers[headerName] =
+          typeof provided === "string" && provided.trim()
+            ? provided.trim()
+            : derivedSessionId(route.routeName, payload);
+      }
       if (route.protocol === "anthropic") {
         headers["anthropic-version"] =
           typeof req.headers["anthropic-version"] === "string" && req.headers["anthropic-version"].trim()
