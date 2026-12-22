@@ -49,7 +49,9 @@
     "prebuild": "npm run icons",
     "test:ui": "vitest run tests/ui",
     "test:e2e": "npm run build && node tests/e2e/smoke.mjs",
-    "verify": "npm run typecheck && npm test && npm run build"
+    "verify": "npm run typecheck && npm test && npm run build",
+    "service:install": "node scripts/install-macos-service.mjs",
+    "service:uninstall": "node scripts/uninstall-macos-service.mjs"
   },
   "engines": {
     "node": ">=22"

@@ -3,9 +3,11 @@ import {
   BrowserWindow,
   Menu,
   Tray,
+  dialog,
   nativeImage,
   safeStorage,
 } from "electron";
+import { execFile } from "node:child_process";
 import { appendFileSync, mkdirSync } from "node:fs";
 import path, { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +19,7 @@ import { applyLegacyImport } from "./services/legacy-import-apply.js";
 import { defaultLegacyImportPaths, planLegacyImport } from "./services/legacy-import.js";
 import { ProviderService } from "./services/provider-service.js";
 import { SecretStore, type SecretCrypto } from "./services/secret-store.js";
+import { MACOS_SERVICE_LABEL } from "./services/service-lifecycle.js";
 import { StateStore } from "./services/state-store.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -31,6 +34,8 @@ let tray: Tray | null = null;
 let appService: AppService | null = null;
 let quitting = false;
 let lifecycleReady = false;
+const serviceManaged = process.argv.includes("--service");
+const backgroundLaunch = process.argv.includes("--background");
 
 function log(message: string): void {
   const line = `[${new Date().toISOString()}] ${message}\n`;
@@ -104,14 +109,23 @@ function refreshTrayMenu(): void {
         click: () => void appService?.openClaude(),
       },
       { type: "separator" },
-      {
-        label: "退出模型坞（本地网关会停止）",
-        click: () => app.quit(),
-      },
+      ...(serviceManaged
+        ? [
+            {
+              label: "停止后台网关并退出…",
+              click: () => void stopManagedService(),
+            },
+          ]
+        : [
+            {
+              label: "退出模型坞（本地网关会停止）",
+              click: () => app.quit(),
+            },
+          ]),
     ]),
   );
   const status = appService ? "模型坞" : "模型坞 · 启动中";
-  tray.setToolTip(status);
+  tray.setToolTip(serviceManaged ? `${status} · 后台网关运行中` : status);
 }
 
 function createTray(): void {
@@ -174,12 +188,52 @@ async function importLegacyIfRequested(stateStore: StateStore, secretStore: Secr
 function applyLoginItemPreference(openAtLogin: boolean): void {
   if (!app.isPackaged || process.env.MODEL_HUB_USER_DATA || process.env.MODEL_HUB_PORT) return;
   try {
+    if (process.platform === "darwin") {
+      // Startup is owned by the launchd background gateway service. Remove any
+      // login item left by the earlier UI-owned-gateway build to avoid doubles.
+      const current = app.getLoginItemSettings();
+      if (current.openAtLogin) {
+        app.setLoginItemSettings({ openAtLogin: false });
+        log("removed legacy macOS login item; launchd service owns startup");
+      }
+      return;
+    }
     app.setLoginItemSettings({ openAtLogin });
     log(`login item openAtLogin=${openAtLogin}`);
   } catch (error) {
     log(`login item update failed: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
+
+async function stopManagedService(): Promise<void> {
+  if (process.platform !== "darwin" || !serviceManaged) {
+    app.quit();
+    return;
+  }
+  const { response } = await dialog.showMessageBox({
+    type: "warning",
+    buttons: ["继续后台运行", "停止后台网关并退出"],
+    defaultId: 0,
+    cancelId: 0,
+    message: "停止后台网关后，Claude Desktop 将无法使用模型坞接入的模型。",
+    detail: "点击“继续后台运行”会保持网关在线。下次登录时 launchd 也会自动恢复这个服务。",
+  });
+  if (response !== 1) return;
+  log("user requested stop of managed background service");
+  const uid = typeof process.getuid === "function" ? process.getuid() : Number(process.env.UID);
+  execFile(
+    "launchctl",
+    ["bootout", `gui/${uid}/${MACOS_SERVICE_LABEL}`],
+    (error) => {
+      if (error) {
+        log(`stop managed service failed: ${error.message}`);
+        return;
+      }
+      if (!quitting) app.quit();
+    },
+  );
+}
+
 
 async function bootstrap(): Promise<void> {
   const userData = app.getPath("userData");
@@ -223,18 +277,29 @@ async function bootstrap(): Promise<void> {
   const initialized = await appService.initialize();
   if (!initialized.ok) log(`initialize failed: ${initialized.error.message}`);
   else applyLoginItemPreference(initialized.value.state.settings.launchAtLogin);
-  log("model hub main process ready");
+  log(
+    `model hub main process ready (service=${serviceManaged} background=${backgroundLaunch})`,
+  );
   if (process.platform === "darwin") app.dock?.hide();
   createTray();
-  createWindow();
+  // A launchd service starts without a window so login does not pop the UI.
+  // Opening the app from Finder/Spotlight triggers second-instance/activate,
+  // which sends showWindow() to this same long-lived process.
+  if (!backgroundLaunch) createWindow();
   refreshTrayMenu();
 }
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", () => showWindow());
-  app.on("activate", () => showWindow());
+  app.on("second-instance", () => {
+    log("second-instance: showing window");
+    showWindow();
+  });
+  app.on("activate", () => {
+    log("activate: showing window");
+    showWindow();
+  });
   app.on("window-all-closed", () => {
     // Menu-bar app keeps running until the user explicitly quits.
   });

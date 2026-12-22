@@ -41,14 +41,14 @@
 安装平台并验证连接 → 模型入库 → 分配到三个位置 → 应用并重启 Claude → Claude Desktop 使用模型
 ```
 
-**已经验证**：Vitest 单元/集成/React 测试（17 个文件、110 个测试）、TypeScript 检查、electron-vite 构建、Playwright Electron 端到端流程（临时目录 + 本地假平台 + 真实本地网关）、electron-builder 打包与打包应用启动冒烟。
+**已经验证**：Vitest 单元/集成/React 测试（18 个文件、112 个测试）、TypeScript 检查、electron-vite 构建、Playwright Electron 端到端流程（临时目录 + 本地假平台 + 真实本地网关）、electron-builder 打包与打包应用启动冒烟。
 
 **尚在路线图里**（欢迎贡献）：
 
 - 旧配置迁移的可视化向导（当前已有命令行入口 `--import-legacy`，见下）；
 - 从旧 Electron 设置窗 + Tkinter 切换器 + launchd 的完整迁移向导（本仓库仍保留旧 CLI 路径）；
 - OpenRouter PKCE / Codex OAuth 特殊适配器；
-- 登录自启开关、网关异常自动重连；
+- Windows / Linux 登录自启开关与图形化服务管理（macOS 已提供 launchd 后台网关）；
 - Developer ID 签名与公证的 macOS 安装包；
 - Windows / Linux 实机验证与发布流水线。
 
@@ -86,6 +86,21 @@ npm start
 ```
 
 导入后：已识别的平台与 Key 写入新应用（Key 加密），当前生效位置保留；缺失凭据、缺少 channels 或标签冲突会记入日志而不瞎猜。之后正常打开应用即可，不需要再带 `--import-legacy`。
+### macOS 后台网关常驻（推荐正式使用）
+
+把应用装到 `/Applications/模型坞.app` 后，在仓库里执行一次：
+
+```bash
+npm run service:install        # 或 node scripts/install-macos-service.mjs /Applications/模型坞.app
+```
+
+它会写入并加载 `~/Library/LaunchAgents/dev.claudedesktop.modelhub.service.plist`（`RunAtLoad` + `KeepAlive`，常驻进程参数为 `--service --background`）：
+
+- 后台网关独立于界面窗口：**关闭窗口不退出进程；即使按 `Cmd+Q` 退出，launchd 也会立刻以无窗口方式重新拉起后台网关**；macOS 登录时由 launchd 自动启动并守护；
+- 打开 `模型坞.app` 时，Finder/Spotlight 会把同一常驻进程的窗口唤出；
+- 退出登录/关机时 launchd 正常停止服务；若需手动停止后台网关，使用菜单栏「停止后台网关并退出…」或 `npm run service:uninstall` 后再启动界面；
+- 历史 Electron 登录项会被自动移除，避免和 launchd 服务重复启动。
+
 ## 开发
 
 ```bash
