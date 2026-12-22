@@ -168,9 +168,15 @@ export class ProviderService {
       const id = raw.id.trim();
       if (!id || seen.has(id)) continue;
       if (raw.origin === "discovered") {
-        const canonical = discoveredById.get(id);
+        const fromDiscovery = discoveredById.get(id);
+        const previouslySaved = existing?.models.find((model) => model.id === id);
+        const canonical = fromDiscovery ?? previouslySaved;
         if (!canonical) return fail("invalid_state", "所选模型不在本次平台返回的模型列表中。");
-        normalized.push({ ...canonical, id, origin: "discovered" });
+        normalized.push({
+          ...canonical,
+          id,
+          origin: fromDiscovery ? "discovered" : previouslySaved?.origin ?? "discovered",
+        });
       } else if (raw.origin === "manual") {
         const candidate: StoredModel = {
           id,
@@ -190,6 +196,19 @@ export class ProviderService {
     if (normalized.length === 0) return fail("invalid_state", "至少选择一个模型加入模型库。");
 
     const id = existing?.id ?? this.newId();
+    if (existing) {
+      const keptIds = new Set(normalized.map((model) => model.id));
+      const dropsAppliedModel = Object.values(state.slots).some(
+        (slot) =>
+          slot.modelRef?.providerId === id && !keptIds.has(slot.modelRef.modelId),
+      );
+      if (dropsAppliedModel) {
+        return fail(
+          "model_in_use",
+          "要移除的模型正被 Claude Desktop 的已应用位置使用，请先在「模型」页更换位置并应用。",
+        );
+      }
+    }
     const timestamp = this.now().toISOString();
     const parser = draft.discoveryParser ?? existing?.discoveryParser;
     const provider: Provider = {

@@ -25,14 +25,19 @@ import type { ApplyReport } from "../../../shared/contracts.js";
 export function OverviewPage() {
   const snapshot = useAppStore((state) => state.snapshot);
   const [busy, setBusy] = useState(false);
+  const [confirmRestore, setConfirmRestore] = useState(false);
   if (!snapshot) return null;
   const { state, runtime } = snapshot;
   const rows = slotRows(state);
   const gatewayRunning = runtime.gateway.state === "running";
-  const ready = gatewayRunning && runtime.claude.mode === "gateway" && !runtime.claude.drifted;
+  const gatewayRoutesReady = runtime.gateway.routeCount === rows.length && !runtime.gateway.error;
+  const gatewayUsable = gatewayRunning && gatewayRoutesReady;
+  const ready = rows.length > 0 && gatewayUsable && runtime.claude.mode === "gateway" && !runtime.claude.drifted;
 
   let statusText = "尚未应用到 Claude Desktop";
   if (ready) statusText = "已同步到 Claude Desktop";
+  else if (runtime.storageError) statusText = "本地状态文件需要修复";
+  else if (runtime.gateway.error) statusText = "本地网关配置失败";
   else if (runtime.claude.mode === "official") statusText = "Claude Desktop 正在官方模式";
   else if (runtime.claude.drifted) statusText = "有修改尚未应用到 Claude Desktop";
   else if (!gatewayRunning) statusText = runtime.gateway.state === "failed" ? "本地网关启动失败" : "本地网关未运行";
@@ -72,13 +77,34 @@ export function OverviewPage() {
     });
   }
 
-  const primaryAction = !rows.length
-    ? { label: state.providers.length ? "去挑模型" : "接入第一个平台", run: () => navigate(state.providers.length ? "models" : "platforms") }
-    : ready
-      ? { label: "打开 Claude Desktop", run: openClaude }
-      : gatewayRunning
-        ? { label: runtime.claude.mode === "official" ? "使用模型坞配置" : "应用并重启 Claude", run: applySavedSlots }
-        : { label: "刷新状态", run: async () => { await refreshSnapshot(); } };
+  const primaryAction = runtime.storageError
+    ? { label: "恢复官方模式", run: () => setConfirmRestore(true) }
+    : !rows.length
+      ? { label: state.providers.length ? "去挑模型" : "接入第一个平台", run: () => navigate(state.providers.length ? "models" : "platforms") }
+      : ready
+        ? { label: "打开 Claude Desktop", run: openClaude }
+        : gatewayUsable
+          ? { label: runtime.claude.mode === "official" ? "使用模型坞配置" : "应用并重启 Claude", run: applySavedSlots }
+          : { label: "刷新状态", run: async () => { await refreshSnapshot(); } };
+
+  async function restoreOfficial() {
+    setConfirmRestore(false);
+    await run("恢复官方模式", async () => {
+      const result = await window.modelDock.restoreOfficial();
+      if (!result.ok) {
+        showToast({ kind: "error", message: result.error.message });
+        return;
+      }
+      if (result.value.status === "restored") {
+        showToast({ kind: "success", message: "已恢复官方模式，Claude Desktop 已重新打开。" });
+      } else if (result.value.status === "restored_claude_not_running") {
+        showToast({ kind: "info", message: "已恢复官方模式，打开 Claude Desktop 即可使用官方模式。" });
+      } else {
+        showToast({ kind: "info", message: "已恢复官方模式，请手动退出并重新打开 Claude Desktop。" });
+      }
+      await refreshSnapshot();
+    });
+  }
 
   const usage = runtime.usage;
   return (
@@ -109,8 +135,17 @@ export function OverviewPage() {
         </div>
       </header>
 
+      {runtime.storageError ? (
+        <p className="form-error" role="alert" style={{ marginBottom: 16 }}>
+          <IconAlertTriangle className="icon" aria-hidden="true" />
+          <span>
+            本地状态文件无法读取：{runtime.storageError.message}
+            原文件已备份，当前不会覆盖它。请修复或移走应用数据目录里的 state.json 后重启模型坞；若 Claude Desktop 还指向本地网关，可先恢复官方模式。
+          </span>
+        </p>
+      ) : null}
       {runtime.gateway.error || runtime.gateway.state === "failed" ? (
-        <p className="form-error" role="alert">
+        <p className="form-error" role="alert" style={{ marginBottom: 16 }}>
           <IconAlertTriangle className="icon" aria-hidden="true" />
           <span>{runtime.gateway.error?.message || "本地网关没有正常运行。"}</span>
         </p>
@@ -167,6 +202,13 @@ export function OverviewPage() {
           <IconInfoCircle className="icon" aria-hidden="true" />
           <span>三个位置对应 Claude Desktop 模型选择器里的三个入口。只有点击「应用并重启 Claude」才会写入 Claude 配置。</span>
         </p>
+        {runtime.claude.mode !== "official" ? (
+          <div className="mt-12">
+            <button className="link-button danger-link" type="button" onClick={() => setConfirmRestore(true)} disabled={busy}>
+              恢复官方模式
+            </button>
+          </div>
+        ) : null}
       </section>
 
       {usage ? (
@@ -182,6 +224,25 @@ export function OverviewPage() {
             输入 {formatNumber(usage.total.input_tokens)}<span className="sep">·</span>输出 {formatNumber(usage.total.output_tokens)}
           </p>
         </section>
+      ) : null}
+
+      {confirmRestore ? (
+        <div className="modal-backdrop" role="presentation">
+          <div className="modal-card" role="dialog" aria-modal="true" aria-labelledby="restore-official-title">
+            <h2 id="restore-official-title">恢复 Claude 官方模式？</h2>
+            <p>
+              这会让 Claude Desktop 回到官方 Anthropic 模式，并重新打开 Claude Desktop。模型坞保存的平台、模型库和三个位置都不会被删除，之后随时可以再次应用。
+            </p>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" type="button" onClick={() => setConfirmRestore(false)}>
+                取消
+              </button>
+              <button className="btn btn-danger" type="button" onClick={() => void restoreOfficial()} disabled={busy}>
+                确认恢复官方模式
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </>
   );

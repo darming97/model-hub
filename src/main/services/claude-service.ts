@@ -240,23 +240,20 @@ export class ClaudeDesktopService {
             (applied?.config?.inferenceGatewayApiKey as string).trim()
               ? applied!.config.inferenceGatewayApiKey
               : "local-model-hub-gateway",
+          inferenceCredentialKind: "static",
           inferenceModels: buildInferenceModels(state, valid.value),
-          modelDiscoveryEnabled: false,
-          disableDeploymentModeChooser: true,
         };
         await atomicWriteFile(join(this.configLibrary, `${newConfigId}.json`), `${JSON.stringify(newConfig, null, 2)}\n`, {
           mode: 0o600,
         });
         await atomicWriteFile(
           this.desktopConfigPath,
-          `${JSON.stringify({ ...desktop, deploymentMode: "3p" }, null, 2)}\n`,
+          `${JSON.stringify({ ...desktop, deploymentMode: "3p", awaitingSignIn: false }, null, 2)}\n`,
           { mode: 0o600 },
         );
-        const existingEntries = Array.isArray(meta.entries) ? meta.entries : [];
-        const entries = [...existingEntries, { id: newConfigId, name: "模型坞" }];
         await atomicWriteFile(
           this.metaPath,
-          `${JSON.stringify({ ...meta, appliedId: newConfigId, entries }, null, 2)}\n`,
+          `${JSON.stringify({ ...meta, appliedId: newConfigId }, null, 2)}\n`,
           { mode: 0o600 },
         );
       } catch {

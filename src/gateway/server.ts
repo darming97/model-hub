@@ -239,6 +239,7 @@ export function createGatewayServer(options: GatewayServerOptions = {}): Gateway
       routeModel: route.routeName,
       upstreamModel: route.modelId,
       usageTracker,
+      sanitize: (text: string) => redactSecrets(text, [route.upstream.apiKey]),
     };
 
     try {

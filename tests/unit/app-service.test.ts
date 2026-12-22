@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -187,6 +187,42 @@ async function setup(options: { state?: AppState; failStateSave?: boolean } = {}
 }
 
 describe("AppService apply transaction", () => {
+
+  it("surfaces corrupt state as a read-only storage error and never overwrites it", async () => {
+    const ctx = await setup();
+    await writeFile(join(ctx.dir, "state.json"), "{broken", "utf8");
+    const init = await ctx.service.initialize();
+    expect(init.ok).toBe(true);
+    if (init.ok) expect(init.value.runtime.storageError).toMatchObject({ code: "invalid_state" });
+    expect((await ctx.service.getSnapshot()).runtime.storageError?.message).toMatch(/状态文件/);
+    expect(await readFile(join(ctx.dir, "state.json"), "utf8")).toBe("{broken");
+    const saved = await ctx.service.saveProvider(
+      {
+        name: "Ollama",
+        protocol: "openai",
+        baseUrl: "http://127.0.0.1:11434/v1",
+        auth: { kind: "none" },
+        credential: { action: "clear" },
+      },
+      [{ id: "qwen3:8b", origin: "manual" }],
+    );
+    expect(saved).toMatchObject({ ok: false, error: { code: "invalid_state" } });
+    const applied = await ctx.service.applySlots(assignedSlots);
+    expect(applied).toMatchObject({ ok: false, error: { code: "invalid_state" } });
+    expect(ctx.claudeCalls).toEqual([]);
+    expect(await readFile(join(ctx.dir, "state.json"), "utf8")).toBe("{broken");
+  });
+
+  it("surfaces gateway configure failure during initialize as not ready", async () => {
+    const ctx = await setup();
+    ctx.failGateways(1);
+    const init = await ctx.service.initialize();
+    expect(init.ok).toBe(true);
+    const snapshot = await ctx.service.getSnapshot();
+    expect(snapshot.runtime.gateway).toMatchObject({ state: "failed", routeCount: 0 });
+    expect(snapshot.runtime.gateway.error?.code).toBe("gateway_config_failed");
+  });
+
   it("applies valid slots: gateway first, Claude config, persisted state, then restart", async () => {
     const ctx = await setup();
     const init = await ctx.service.initialize();
@@ -326,13 +362,24 @@ describe("AppService apply transaction", () => {
     await expect(ctx.secretStore.get("p1")).resolves.toEqual({ ok: true, value: "sk-secret-1" });
   });
 
+  it("reports restart-pending after restoring official mode when Claude cannot reopen", async () => {
+    const ctx = await setup({ state: { ...fixtureState(), slots: assignedSlots } });
+    await ctx.service.initialize();
+    ctx.setMode("gateway", false);
+    ctx.setRestartResult({ state: "restart_pending", error: "timeout" });
+    const result = await ctx.service.restoreOfficial();
+    expect(result).toMatchObject({ ok: true, value: { status: "restored_restart_pending" } });
+    expect(ctx.claudeCalls).toContain("restoreOfficial");
+    expect((await ctx.service.getSnapshot()).state.slots).toEqual(assignedSlots);
+  });
+
   it("restores official mode through Claude and keeps saved slots/providers", async () => {
     const ctx = await setup({ state: { ...fixtureState(), slots: assignedSlots } });
     await ctx.service.initialize();
     ctx.setMode("gateway", false);
     const result = await ctx.service.restoreOfficial();
-    expect(result.ok).toBe(true);
-    expect(ctx.claudeCalls).toContain("restoreOfficial");
+    expect(result).toMatchObject({ ok: true, value: { status: "restored" } });
+    expect(ctx.claudeCalls).toEqual(expect.arrayContaining(["restoreOfficial", "restart"]));
     const snapshot = await ctx.service.getSnapshot();
     expect(snapshot.state.slots).toEqual(assignedSlots);
     expect(snapshot.state.providers).toHaveLength(1);

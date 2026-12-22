@@ -89,7 +89,10 @@ describe("ConnectPlatformPage", () => {
       protocol: "anthropic" as const,
       baseUrl: "https://api.deepseek.com/anthropic",
       auth: { kind: "apiKey" as const, style: "bearer" as const },
-      models: [{ id: "m1", displayName: "Model One", origin: "discovered" as const }],
+      models: [
+        { id: "m1", displayName: "Model One", origin: "discovered" as const },
+        { id: "manual-1", displayName: "Manual Model", origin: "manual" as const },
+      ],
       createdAt: "now",
       updatedAt: "now",
     };
@@ -113,8 +116,13 @@ describe("ConnectPlatformPage", () => {
     expect(bridge.testProvider.mock.calls[0]![0]).toMatchObject({ providerId: "p1" });
     expect((bridge.testProvider.mock.calls[0]![0] as any).credential).toBeUndefined();
     expect(await screen.findByRole("checkbox", { name: /Model One/ })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Manual Model/ })).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: /保存并加入模型库/ }));
     await waitFor(() => expect(bridge.saveProvider).toHaveBeenCalledTimes(1));
     expect((bridge.saveProvider.mock.calls[0] as any[])[0].credential).toBeUndefined();
+    expect((bridge.saveProvider.mock.calls[0] as any[])[1]).toEqual([
+      { id: "m1", displayName: "Model One", origin: "discovered" },
+      { id: "manual-1", displayName: "Manual Model", origin: "manual" },
+    ]);
   });
 });

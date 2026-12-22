@@ -195,6 +195,52 @@ describe("ProviderService", () => {
     expect(await secrets.has("p1")).toBe(false);
   });
 
+
+  it("preserves existing saved models that a new discovery no longer lists when editing", async () => {
+    const { service, state, draft, selected, discover } = await setup();
+    const created = await service.saveProvider(state, draft(), [
+      ...selected,
+      { id: "m2", origin: "discovered", displayName: "Model Two" },
+    ]);
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    discover.mockResolvedValueOnce({ ok: true, models: [{ id: "m2", displayName: "Model Two" }], warnings: [] } as any);
+    const edited = await service.saveProvider(
+      created.value.state,
+      draft({ providerId: "p1", credential: undefined }),
+      [
+        { id: "m1", origin: "discovered" },
+        { id: "m2", origin: "discovered" },
+      ],
+    );
+    expect(edited.ok).toBe(true);
+    if (!edited.ok) return;
+    expect(edited.value.state.providers[0]!.models.map((model) => model.id)).toEqual(["m1", "m2"]);
+  });
+
+  it("rejects an edit that would drop a model referenced by an applied slot", async () => {
+    const { service, state, draft, selected } = await setup();
+    const created = await service.saveProvider(state, draft(), [
+      ...selected,
+      { id: "m2", origin: "discovered", displayName: "Model Two" },
+    ]);
+    expect(created.ok).toBe(true);
+    if (!created.ok) return;
+    const withSlot: AppState = {
+      ...created.value.state,
+      slots: {
+        ...created.value.state.slots,
+        opus: { routeName: "claude-opus-5", modelRef: { providerId: "p1", modelId: "m1" } },
+      },
+    };
+    const edited = await service.saveProvider(
+      withSlot,
+      draft({ providerId: "p1", credential: undefined }),
+      [{ id: "m2", origin: "discovered" }],
+    );
+    expect(edited).toMatchObject({ ok: false, error: { code: "model_in_use" } });
+  });
+
   it("refreshes models using the saved key without deleting library models", async () => {
     const { service, state, draft, selected, secrets, discover } = await setup();
     const created = await service.saveProvider(state, draft(), selected);

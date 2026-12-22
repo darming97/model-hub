@@ -203,6 +203,11 @@ export interface AppRuntimeStatus {
   gateway: GatewayRuntimeStatus;
   claude: ClaudeRuntimeStatus;
   usage?: UsageSummary;
+  storageError?: AppError;
+}
+
+export interface RestoreOfficialReport {
+  status: "restored" | "restored_restart_pending" | "restored_claude_not_running";
 }
 
 export interface AppSnapshot {
@@ -257,7 +262,7 @@ export interface DesktopBridge {
   removeModel(providerId: string, modelId: string): Promise<Result<void>>;
   applySlots(nextSlots: Slots): Promise<Result<ApplyReport>>;
   openClaude(): Promise<Result<void>>;
-  restoreOfficial(): Promise<Result<void>>;
+  restoreOfficial(): Promise<Result<RestoreOfficialReport>>;
   onSnapshot(listener: (snapshot: AppSnapshot) => void): () => void;
   onToast(listener: (toast: AppToast) => void): () => void;
 }

@@ -60,6 +60,7 @@ describe("ClaudeDesktopService config files", () => {
 
     const desktop = JSON.parse(await readFile(join(claudeDir, "claude_desktop_config.json"), "utf8"));
     expect(desktop.deploymentMode).toBe("3p");
+    expect(desktop.awaitingSignIn).toBe(false);
     const meta = JSON.parse(await readFile(join(claudeDir, "configLibrary", "_meta.json"), "utf8"));
     expect(meta.appliedId).toBe("new-applied-id");
     const config = JSON.parse(await readFile(join(claudeDir, "configLibrary", "new-applied-id.json"), "utf8"));
@@ -67,6 +68,7 @@ describe("ClaudeDesktopService config files", () => {
       inferenceProvider: "gateway",
       inferenceGatewayBaseUrl: "http://127.0.0.1:8787",
       inferenceGatewayAuthScheme: "bearer",
+      inferenceCredentialKind: "static",
       inferenceModels: [
         {
           name: "claude-opus-5",
@@ -82,6 +84,9 @@ describe("ClaudeDesktopService config files", () => {
         },
       ],
     });
+    expect(config.modelDiscoveryEnabled).toBeUndefined();
+    expect(config.disableDeploymentModeChooser).toBeUndefined();
+    expect(meta.entries).toBeUndefined();
     expect((await stat(join(claudeDir, "configLibrary", "new-applied-id.json"))).mode & 0o777).toBe(0o600);
 
     const appliedState = { ...state, slots };

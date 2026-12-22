@@ -301,6 +301,46 @@ describe("generic gateway", () => {
     expect(payload.error.type).toBe("rate_limit_error");
   });
 
+  it("redacts provider keys from OpenAI streaming error events", async () => {
+    const upstream = await fakeUpstream((_req, _body, res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.write('data: {"error":{"message":"bad key secret-stream-gpt"}}\n\n');
+      res.end();
+    });
+    const { base } = await startGateway([
+      route({
+        modelId: "stream-error",
+        protocol: "openai",
+        upstream: { baseUrl: `${upstream.base}/v1`, auth: { kind: "apiKey", style: "bearer" }, apiKey: "secret-stream-gpt" },
+      }),
+    ]);
+    const response = await postMessages(base, { ...SIMPLE_REQUEST, stream: true });
+    const text = await response.text();
+    expect(text).not.toContain("secret-stream-gpt");
+    expect(text).toContain("api_error");
+    expect(text).toContain("[redacted]");
+  });
+
+  it("redacts provider keys from Anthropic-compatible SSE error frames", async () => {
+    const upstream = await fakeUpstream((_req, _body, res) => {
+      res.writeHead(200, { "content-type": "text/event-stream" });
+      res.write('event: error\ndata: {"type":"error","error":{"type":"authentication_error","message":"invalid key secret-stream-ant"}}\n\n');
+      res.end();
+    });
+    const { base } = await startGateway([
+      route({
+        modelId: "claude-real",
+        protocol: "anthropic",
+        upstream: { baseUrl: upstream.base, auth: { kind: "apiKey", style: "x-api-key" }, apiKey: "secret-stream-ant" },
+      }),
+    ]);
+    const response = await postMessages(base, { ...SIMPLE_REQUEST, stream: true });
+    const text = await response.text();
+    expect(text).not.toContain("secret-stream-ant");
+    expect(text).toContain("[redacted]");
+    expect(text).toContain("authentication_error");
+  });
+
   it("reconfigures routes atomically by revision and handles malformed requests cleanly", async () => {
     const upstream = await fakeUpstream((_req, _body, res) => {
       res.writeHead(200, { "content-type": "application/json" });

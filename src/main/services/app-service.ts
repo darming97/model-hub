@@ -9,6 +9,7 @@ import {
   type ProviderDraft,
   type ProviderErrorCode,
   type ProviderTestResult,
+  type RestoreOfficialReport,
   type Result,
   type Slots,
   type StoredModel,
@@ -70,6 +71,8 @@ export class AppService {
   private readonly portOverride?: number;
   private state: AppState = createDefaultState();
   private revision = 0;
+  private storageError: AppError | undefined;
+  private gatewayConfigError: AppError | undefined;
   private readonly listeners = new Set<(snapshot: AppSnapshot) => void>();
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -108,17 +111,23 @@ export class AppService {
 
   private async tryConfigure(state: AppState, slots: Slots, revision: number): Promise<Result<void>> {
     const routes = await this.computeRoutes(state, slots);
-    if (!routes.ok) return routes;
+    if (!routes.ok) {
+      this.gatewayConfigError = routes.error;
+      return routes;
+    }
     try {
       await this.gateway.configure(routes.value, revision);
       this.revision = revision;
+      this.gatewayConfigError = undefined;
       return { ok: true, value: undefined };
     } catch (error) {
-      return fail(
+      const failure = fail<void>(
         "gateway_config_failed",
         "本地网关没有接受新的路由配置，旧配置仍保留。",
         error instanceof Error ? error.message : String(error),
       );
+      if (!failure.ok) this.gatewayConfigError = failure.error;
+      return failure;
     }
   }
 
@@ -129,15 +138,20 @@ export class AppService {
     } catch {
       claudeStatus = { mode: "unknown", drifted: false };
     }
+    const baseGateway = this.gateway.status();
+    const gateway = this.gatewayConfigError
+      ? { ...baseGateway, state: "failed" as const, error: baseGateway.error ?? this.gatewayConfigError }
+      : baseGateway;
     return {
       state: structuredClone(this.state),
       runtime: {
-        gateway: this.gateway.status(),
+        gateway,
         claude: {
           ...claudeStatus,
           running: await this.claude.isRunning().catch(() => false),
         },
         ...(this.gateway.usage() ? { usage: structuredClone(this.gateway.usage()) } : {}),
+        ...(this.storageError ? { storageError: { ...this.storageError } } : {}),
       },
     };
   }
@@ -166,41 +180,34 @@ export class AppService {
   async initialize(): Promise<Result<AppSnapshot>> {
     const loaded = await this.stateStore.load();
     this.state = loaded.ok ? loaded.value : createDefaultState();
+    this.storageError = loaded.ok ? undefined : loaded.error;
     if (this.portOverride) {
       this.state = { ...this.state, settings: { ...this.state.settings, port: this.portOverride } };
     }
-    let gatewayError: AppError | undefined;
+    this.gatewayConfigError = undefined;
     try {
       await this.gateway.start();
-      const result = await this.tryConfigure(this.state, this.state.slots, this.revision + 1);
-      if (!result.ok) gatewayError = result.error;
+      await this.tryConfigure(this.state, this.state.slots, this.revision + 1);
     } catch (error) {
-      gatewayError = {
+      this.gatewayConfigError = {
         code: "gateway_config_failed",
         message: "本地网关启动失败。",
         details: error instanceof Error ? error.message : String(error),
       };
-    }
-    if (!loaded.ok) {
-      try {
-        await this.emit();
-      } catch {
-        // ignore listener failures
-      }
-      const snapshot = await this.buildSnapshot();
-      return {
-        ok: true,
-        value: { ...snapshot, runtime: { ...snapshot.runtime, ...(gatewayError ? { gateway: { ...snapshot.runtime.gateway, state: "failed", error: gatewayError } } : {}) } },
-      };
-    }
-    if (gatewayError) {
-      return { ok: true, value: { ...(await this.buildSnapshot()) } };
     }
     return { ok: true, value: await this.buildSnapshot() };
   }
 
   async getSnapshot(): Promise<AppSnapshot> {
     return this.buildSnapshot();
+  }
+
+  private blockedByStorage<T>(): Result<T> | undefined {
+    if (!this.storageError) return undefined;
+    return fail(
+      "invalid_state",
+      "本地状态文件读取失败，已备份原文件；当前不会覆盖它。请先修复或移走 state.json 后重启模型坞。",
+    );
   }
 
   async testProvider(draft: ProviderDraft): Promise<ProviderTestResult> {
@@ -212,6 +219,8 @@ export class AppService {
     selectedModels: StoredModel[],
   ): Promise<Result<{ providerId: string }>> {
     return this.withLock(async () => {
+      const blocked = this.blockedByStorage<{ providerId: string }>();
+      if (blocked) return blocked;
       const previous = this.state;
       const existing = draft.providerId
         ? previous.providers.find((provider) => provider.id === draft.providerId)
@@ -246,6 +255,7 @@ export class AppService {
   }
 
   async refreshProvider(id: string): Promise<ProviderTestResult> {
+    if (this.storageError) return { ok: false, code: "invalid_state", message: "本地状态文件读取失败，当前不会覆盖它。" };
     return this.withLock(async () => {
       const refreshed = await this.providerService.refreshProvider(this.state, id);
       if (!refreshed.ok) {
@@ -261,6 +271,8 @@ export class AppService {
 
   async removeProvider(id: string): Promise<Result<void>> {
     return this.withLock(async () => {
+      const blocked = this.blockedByStorage<void>();
+      if (blocked) return blocked;
       const removed = await this.providerService.removeProvider(this.state, id);
       if (!removed.ok) return removed;
       const saved = await this.stateStore.save(removed.value);
@@ -273,6 +285,8 @@ export class AppService {
 
   async removeModel(providerId: string, modelId: string): Promise<Result<void>> {
     return this.withLock(async () => {
+      const blocked = this.blockedByStorage<void>();
+      if (blocked) return blocked;
       const removed = await this.providerService.removeModel(this.state, providerId, modelId);
       if (!removed.ok) return removed;
       const saved = await this.stateStore.save(removed.value);
@@ -285,6 +299,8 @@ export class AppService {
 
   async applySlots(nextSlots: Slots): Promise<Result<ApplyReport>> {
     return this.withLock(async () => {
+      const blocked = this.blockedByStorage<ApplyReport>();
+      if (blocked) return blocked;
       const state = this.state;
       const validated = validateNextSlots(state, nextSlots);
       if (!validated.ok) return validated;
@@ -298,6 +314,7 @@ export class AppService {
       try {
         await this.gateway.configure(nextRoutes.value, appliedRevision);
         this.revision = appliedRevision;
+        this.gatewayConfigError = undefined;
       } catch (error) {
         return fail(
           "gateway_config_failed",
@@ -348,12 +365,19 @@ export class AppService {
     });
   }
 
-  async restoreOfficial(): Promise<Result<void>> {
+  async restoreOfficial(): Promise<Result<RestoreOfficialReport>> {
     return this.withLock(async () => {
       const result = await this.claude.restoreOfficial();
       if (!result.ok) return result;
+      const restart = await this.claude.restart();
+      const status: RestoreOfficialReport["status"] =
+        restart.state === "restarted"
+          ? "restored"
+          : restart.state === "not_running"
+            ? "restored_claude_not_running"
+            : "restored_restart_pending";
       await this.emit();
-      return result;
+      return { ok: true, value: { status } };
     });
   }
 

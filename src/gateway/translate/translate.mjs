@@ -501,9 +501,10 @@ async function* parseSseStream(webStream) {
 }
 
 class AnthropicStreamWriter {
-  constructor(res, { model }) {
+  constructor(res, { model, sanitize }) {
     this.res = res;
     this.model = model;
+    this.sanitize = typeof sanitize === "function" ? sanitize : (value) => value;
     this.messageId = `msg_${crypto.randomUUID().replace(/-/g, "")}`;
     this.nextIndex = 0;
     this.started = false;
@@ -708,13 +709,16 @@ class AnthropicStreamWriter {
     this.closeTextBlock();
     writeSse(this.res, "error", {
       type: "error",
-      error: { type: "api_error", message },
+      error: { type: "api_error", message: this.sanitize(String(message)) },
     });
   }
 }
 
 export async function streamChatAsAnthropic(webStream, res, ctx) {
-  const writer = new AnthropicStreamWriter(res, { model: ctx.routeModel });
+  const writer = new AnthropicStreamWriter(res, {
+    model: ctx.routeModel,
+    sanitize: ctx.sanitize,
+  });
   let usage;
   let finishReason;
 
@@ -775,29 +779,34 @@ export async function pipeAnthropicSse(webStream, res, ctx) {
   }
   const reader = webStream.getReader();
   const decoder = new TextDecoder();
+  const sanitize = typeof ctx.sanitize === "function" ? ctx.sanitize : (value) => value;
   let buffer = "";
   let usage;
+
+  function forwardFrame(frame) {
+    const merged = normalizeUsage(usageFromFrame(frame));
+    if (merged) usage = merged;
+    if (!res.writableEnded) {
+      res.write(`${sanitize(frame)}\n\n`);
+    }
+  }
 
   try {
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      res.write(Buffer.from(value));
       buffer += decoder.decode(value, { stream: true });
       buffer = buffer.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
       let index;
       while ((index = buffer.indexOf("\n\n")) !== -1) {
         const frame = buffer.slice(0, index);
         buffer = buffer.slice(index + 2);
-        const merged = normalizeUsage(usageFromFrame(frame));
-        if (merged) usage = merged;
+        forwardFrame(frame);
       }
     }
     buffer += decoder.decode();
-    if (buffer.trim()) {
-      const merged = normalizeUsage(usageFromFrame(buffer));
-      if (merged) usage = merged;
-    }
+    buffer = buffer.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    if (buffer.trim()) forwardFrame(buffer);
   } finally {
     try {
       reader.releaseLock();

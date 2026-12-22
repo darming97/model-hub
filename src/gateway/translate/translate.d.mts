@@ -31,6 +31,7 @@ export interface StreamContext {
   routeModel: string;
   upstreamModel: string;
   usageTracker: UsageTrackerLike;
+  sanitize?: (text: string) => string;
 }
 
 export function isEventStream(response: Response): boolean;

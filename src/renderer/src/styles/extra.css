@@ -426,3 +426,11 @@ button.nav-button:hover {
   opacity: 0.55;
   cursor: default;
 }
+
+.danger-link {
+  color: var(--danger);
+}
+
+.danger-link:hover {
+  color: color-mix(in oklch, var(--danger) 85%, black);
+}

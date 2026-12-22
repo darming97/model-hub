@@ -193,19 +193,24 @@ export function ConnectPlatformPage() {
       const result: ProviderTestResult = await window.modelDock.testProvider(built.draft);
       if (result.ok) {
         setDiscovered(result.models);
-        const existingIds = new Set(existing?.models.map((model) => model.id) ?? []);
-        const nextSelected = result.models
-          .map((model) => model.id)
-          .filter((id) => (existing ? existingIds.has(id) : true));
-        setSelected(new Set(nextSelected));
-        if (existing) {
-          setManualModels(existing.models.filter((model) => model.origin === "manual"));
-        }
+        const existingModels = existing?.models ?? [];
+        const discoveredIds = new Set(result.models.map((model) => model.id));
+        // Existing library entries are never silently dropped by a refresh/edit.
+        setManualModels(existingModels.filter((model) => model.origin === "manual" || !discoveredIds.has(model.id)));
+        setSelected(
+          new Set(
+            existing
+              ? existingModels.map((model) => model.id)
+              : result.models.map((model) => model.id),
+          ),
+        );
         setTestState({ status: "success" });
         return;
       }
       if (result.code === "model_list_unsupported") {
-        setSelected(new Set(existing ? existing.models.filter((model) => model.origin === "manual").map((model) => model.id) : []));
+        const existingModels = existing?.models ?? [];
+        setManualModels(existingModels);
+        setSelected(new Set(existingModels.map((model) => model.id)));
         setTestState({ status: "unsupported", message: result.message });
         return;
       }
@@ -227,6 +232,11 @@ export function ConnectPlatformPage() {
   function addManualModel() {
     const raw = manualInput.trim();
     if (!raw) return;
+    if (discovered.some((model) => model.id === raw)) {
+      setSelected((previous) => new Set(previous).add(raw));
+      setManualInput("");
+      return;
+    }
     setManualModels((previous) => {
       if (previous.some((model) => model.id === raw)) return previous;
       return [...previous, { id: raw, origin: "manual" }];
@@ -248,8 +258,10 @@ export function ConnectPlatformPage() {
     const discoveredSelected = discovered
       .filter((model) => selected.has(model.id))
       .map((model) => ({ ...model, origin: "discovered" as const }));
-    const manualSelected = manualModels.filter((model) => selected.has(model.id));
-    const selectedModels: StoredModel[] = [...discoveredSelected, ...manualSelected];
+    const preservedSelected = manualModels
+      .filter((model) => selected.has(model.id))
+      .filter((model) => !discovered.some((item) => item.id === model.id));
+    const selectedModels: StoredModel[] = [...discoveredSelected, ...preservedSelected];
     if (!selectedModels.length) {
       showToast({ kind: "error", message: "至少选择一个模型加入模型库。" });
       return;
@@ -562,7 +574,7 @@ export function ConnectPlatformPage() {
                     </span>
                     <span className="pick-text">
                       <span className="pick-name">{model.displayName?.trim() || model.id}</span>
-                      <span className="pick-id">{model.id} · 手动填写</span>
+                      <span className="pick-id">{model.id} · {model.origin === "manual" ? "手动填写" : "已保存"}</span>
                     </span>
                   </label>
                 ))}
