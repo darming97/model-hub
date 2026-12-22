@@ -3,6 +3,7 @@
 // Usage: npm run build && node tests/e2e/smoke.mjs
 import { _electron as electron } from "@playwright/test";
 import { createServer } from "node:http";
+import { createServer as createNetServer } from "node:net";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -10,6 +11,17 @@ import process from "node:process";
 
 const root = process.cwd();
 const temp = await mkdtemp(path.join(tmpdir(), "model-hub-e2e-"));
+async function freePort() {
+  const probe = createNetServer();
+  await new Promise((resolve, reject) => {
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", resolve);
+  });
+  const port = probe.address().port;
+  await new Promise((resolve) => probe.close(resolve));
+  return port;
+}
+const gatewayPort = await freePort();
 const upstreamCalls = [];
 let upstreamClosed = false;
 
@@ -61,7 +73,7 @@ const app = await electron.launch({
   env: {
     ...process.env,
     MODEL_HUB_USER_DATA: path.join(temp, "userData"),
-    MODEL_HUB_PORT: "8799",
+    MODEL_HUB_PORT: String(gatewayPort),
     CLAUDE_3P_DIR: path.join(temp, "Claude-3p"),
     MODEL_HUB_DISABLE_CLAUDE_CONTROL: "1",
   },
@@ -129,13 +141,13 @@ try {
   if (secretsText.includes("sk-e2e-secret")) throw new Error("secrets.json leaked plaintext");
   const meta = JSON.parse(await readFile(path.join(temp, "Claude-3p", "configLibrary", "_meta.json"), "utf8"));
   const applied = JSON.parse(await readFile(path.join(temp, "Claude-3p", "configLibrary", `${meta.appliedId}.json`), "utf8"));
-  if (applied.inferenceGatewayBaseUrl !== "http://127.0.0.1:8799") throw new Error("Claude gateway URL not written");
+  if (applied.inferenceGatewayBaseUrl !== `http://127.0.0.1:${gatewayPort}`) throw new Error("Claude gateway URL not written");
   if (applied.inferenceModels?.[0]?.name !== "claude-sonnet-5-5") throw new Error("Claude inferenceModels not written");
   if (applied.inferenceModels?.[0]?.labelOverride !== "Mock Model One") throw new Error("Claude label override not written");
 
-  const health = await (await fetch("http://127.0.0.1:8799/health")).json();
+  const health = await (await fetch(`http://127.0.0.1:${gatewayPort}/health`)).json();
   if (!health.ok || health.routeCount !== 1) throw new Error(`gateway health unexpected: ${JSON.stringify(health)}`);
-  const gatewayResponse = await fetch("http://127.0.0.1:8799/v1/messages", {
+  const gatewayResponse = await fetch(`http://127.0.0.1:${gatewayPort}/v1/messages`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ model: "claude-sonnet-5-5", max_tokens: 32, messages: [{ role: "user", content: "ping" }] }),

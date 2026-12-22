@@ -77,7 +77,11 @@ export class GatewaySupervisor implements GatewayPort {
           clearTimeout(pending.timer);
           pending.resolve();
           this.pending.delete(message.revision);
-          this.updateStatus({ ...this.currentStatus, state: "running", revision: message.revision });
+          this.updateStatus({
+            state: "running",
+            revision: message.revision,
+            routeCount: this.currentStatus.routeCount,
+          });
         }
         break;
       }
@@ -165,7 +169,6 @@ export class GatewaySupervisor implements GatewayPort {
     this.child.postMessage(message);
     await ack;
     this.updateStatus({
-      ...this.currentStatus,
       state: "running",
       revision,
       routeCount: routes.length,

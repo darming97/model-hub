@@ -33,6 +33,10 @@ if (!port) {
     const raw = (event as { data?: unknown })?.data ?? event;
     const message = raw as GatewayConfigureMessage;
     if (!message || typeof message !== "object" || message.type !== "configure") return;
+    if (!listening) {
+      send({ type: "fatal", message: "gateway is not listening; refusing route configuration" });
+      return;
+    }
     try {
       if (!Array.isArray(message.routes)) throw new Error("routes missing");
       if (typeof message.port === "number" && gateway.url()) {
@@ -45,14 +49,17 @@ if (!port) {
     }
   });
 
+  let listening = false;
   gateway
     .start()
     .then((address) => {
+      listening = true;
       send({ type: "ready", host: address.host, port: address.port });
     })
     .catch((error) => {
       send({ type: "fatal", message: `gateway listen failed: ${error instanceof Error ? error.message : String(error)}` });
-      process.exitCode = 1;
+      // Do not stay alive accepting configure acknowledgements when no socket is listening.
+      setTimeout(() => process.exit(1), 30).unref();
     });
 
   process.on("SIGTERM", () => {
