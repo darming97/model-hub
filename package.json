@@ -1,5 +1,5 @@
 {
-  "name": "claude-desktop-gateway",
+  "name": "model-hub",
   "version": "0.2.0",
   "description": "模型坞：把任意 OpenAI / Anthropic 兼容平台的模型接入 Claude Desktop 的本地 macOS 菜单栏工具。",
   "keywords": [
@@ -14,11 +14,11 @@
     "oauth",
     "electron"
   ],
-  "homepage": "https://github.com/luckeyfaraday/claude-desktop-gateway#readme",
-  "bugs": "https://github.com/luckeyfaraday/claude-desktop-gateway/issues",
+  "homepage": "https://github.com/darming97/model-hub#readme",
+  "bugs": "https://github.com/darming97/model-hub/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/luckeyfaraday/claude-desktop-gateway.git"
+    "url": "git+https://github.com/darming97/model-hub.git"
   },
   "license": "MIT",
   "author": "luckeyfaraday",
@@ -36,8 +36,8 @@
     "test": "vitest run",
     "icons": "node app/make-icons.mjs",
     "app": "npm run build && electron .",
-    "dist": "npm run icons && electron-builder",
-    "release": "npm run icons && electron-builder --publish always",
+    "dist": "npm run build && electron-builder",
+    "release": "npm run build && electron-builder --publish always",
     "check": "node --check src/platform-paths.mjs && node --check src/token-usage.mjs && node --check src/openrouter-oauth-login.mjs && node --check src/openrouter-gateway.mjs && node --check src/codex-oauth-gateway.mjs && node --check src/commandcode-gateway.mjs && node --check src/commandcode-model-catalog.mjs && node --check scripts/configure-openrouter.mjs && node --check scripts/configure-commandcode.mjs && node --check scripts/restore-claude.mjs && node --check scripts/run-openrouter-gateway.mjs && node --check scripts/run-codex-gateway.mjs && node --check scripts/run-commandcode-gateway.mjs && node --check app/main.mjs && node --check app/make-icons.mjs && node --check app/renderer.js && node --check app/preload.cjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
@@ -52,7 +52,7 @@
     "verify": "npm run typecheck && npm test && npm run build"
   },
   "engines": {
-    "node": ">=18.17"
+    "node": ">=22"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

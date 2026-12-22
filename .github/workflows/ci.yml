@@ -7,15 +7,16 @@ on:
     branches: [main]
 
 jobs:
-  check:
-    name: Syntax check (Node ${{ matrix.node-version }})
+  verify:
+    name: Typecheck, tests and build (Node 22)
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: ["18.17", "20", "22"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-      - run: npm run check
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
