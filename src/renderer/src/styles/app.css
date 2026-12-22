@@ -78,6 +78,10 @@ button {
   background: var(--sidebar);
   border-bottom: 1px solid var(--line-soft);
   user-select: none;
+  /* hiddenInset only provides the traffic lights; the custom strip must
+     declare the draggable region itself or the whole window is pinned. */
+  -webkit-app-region: drag;
+  app-region: drag;
 }
 
 .window-title {

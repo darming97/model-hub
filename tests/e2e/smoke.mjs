@@ -87,6 +87,19 @@ try {
   activeWindow = win;
   await win.waitForLoadState("domcontentloaded");
   await win.getByText("先把想用的模型接进来。").waitFor({ timeout: 15_000 });
+  const titlebar = await win.evaluate(() => {
+    const el = document.querySelector(".titlebar");
+    if (!el) return null;
+    const style = getComputedStyle(el);
+    return {
+      webkitAppRegion: style.getPropertyValue("-webkit-app-region"),
+      appRegion: style.getPropertyValue("app-region"),
+      height: el.getBoundingClientRect().height,
+    };
+  });
+  if (!titlebar || (titlebar.webkitAppRegion !== "drag" && titlebar.appRegion !== "drag")) {
+    throw new Error(`titlebar is not draggable: ${JSON.stringify(titlebar)}`);
+  }
   await win.screenshot({ path: path.join(root, ".superpowers/sdd/2026-12-22-model-hub/e2e-overview-empty.png") });
 
   await win.locator("nav button", { hasText: "平台" }).first().click();
