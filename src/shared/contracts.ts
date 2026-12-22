@@ -123,6 +123,7 @@ export type AppErrorCode =
   | "secret_unavailable"
   | "provider_in_use"
   | "model_in_use"
+  | "restart_pending"
   | "unknown";
 
 export interface AppError {

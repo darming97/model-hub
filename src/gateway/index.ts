@@ -8,7 +8,18 @@ if (!port) {
   console.error("model-hub gateway is started by the desktop app (Electron utilityProcess).");
   process.exitCode = 1;
 } else {
-  const gateway = createGatewayServer({ host: "127.0.0.1", port: 0, log: (message) => send({ type: "log", level: "info", message }) });
+  const args = process.argv.slice(2);
+  const argValue = (flag: string): string | undefined => {
+    const index = args.indexOf(flag);
+    return index >= 0 ? args[index + 1] : undefined;
+  };
+  const listenPort = Number(argValue("--port") ?? 8787);
+  const listenHost = argValue("--host") ?? "127.0.0.1";
+  const gateway = createGatewayServer({
+    host: listenHost,
+    port: Number.isInteger(listenPort) && listenPort >= 0 ? listenPort : 8787,
+    log: (message) => send({ type: "log", level: "info", message }),
+  });
 
   function send(message: GatewayToMainMessage): void {
     try {
