@@ -46,6 +46,7 @@ export const providerDraftSchema = z
     auth: providerAuthSchema,
     modelListUrl: z.string().trim().min(1).max(2048).optional(),
     note: z.string().trim().max(200).optional(),
+    discoveryParser: z.enum(["commandcode"]).optional(),
     credential: credentialInputSchema.optional(),
   })
   .strict();
@@ -68,6 +69,7 @@ export const providerSchema = z
     auth: providerAuthSchema,
     modelListUrl: z.string().trim().min(1).max(2048).optional(),
     note: z.string().trim().max(200).optional(),
+    discoveryParser: z.enum(["commandcode"]).optional(),
     models: z.array(storedModelSchema),
     lastValidation: providerValidationSchema.optional(),
     createdAt: z.string().min(1),

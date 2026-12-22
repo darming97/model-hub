@@ -51,6 +51,7 @@ export interface Provider {
   auth: ProviderAuth;
   modelListUrl?: string;
   note?: string;
+  discoveryParser?: "commandcode";
   models: StoredModel[];
   lastValidation?: ProviderValidation;
   createdAt: string;
@@ -95,6 +96,7 @@ export interface ProviderDraft {
   auth: ProviderAuth;
   modelListUrl?: string;
   note?: string;
+  discoveryParser?: "commandcode";
   credential?: CredentialInput;
 }
 
