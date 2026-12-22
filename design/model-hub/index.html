@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="dsh-design" content="desktop 1080x800" />
+    <title>概览 · 模型坞</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div class="window">
+      <div class="titlebar" aria-hidden="true">
+        <div></div>
+        <div class="window-title">模型坞</div>
+        <div></div>
+      </div>
+
+      <div class="workspace">
+        <aside class="sidebar">
+          <a class="brand" href="index.html" aria-label="模型坞概览">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="brand-text"><strong>模型坞</strong><span>Claude Desktop</span></span>
+          </a>
+
+          <nav class="nav" aria-label="主导航">
+            <span class="nav-label">工作区</span>
+            <a class="nav-item" href="index.html" aria-current="page">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-home-outline"></use></svg>
+              <span>概览</span>
+            </a>
+            <a class="nav-item" href="models.html">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-adjustments-outline"></use></svg>
+              <span>模型</span>
+              <span class="nav-count">3</span>
+            </a>
+            <a class="nav-item" href="providers.html">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-key-outline"></use></svg>
+              <span>平台</span>
+              <span class="nav-count">2</span>
+            </a>
+          </nav>
+
+          <div class="sidebar-spacer"></div>
+
+          <div class="side-note">
+            <div class="side-note-label">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-info-circle-outline"></use></svg>
+              <span>只在这台 Mac 上运行</span>
+            </div>
+            <p>密钥只保存在本机，不会写进 Claude Desktop 的配置。</p>
+          </div>
+        </aside>
+
+        <main class="main">
+          <header class="page-head">
+            <div class="page-heading">
+              <p class="kicker">概览</p>
+              <h1>在 Claude Desktop 里，直接选这三个模型。</h1>
+              <p class="lede">
+                网关已连接，配置已同步。打开 Claude Desktop，像平时一样选择模型开始对话。
+              </p>
+            </div>
+            <div class="head-actions">
+              <span class="ready">
+                <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-circle-check-outline"></use></svg>
+                已同步到 Claude Desktop
+              </span>
+              <button class="btn btn-primary" id="openClaude" type="button">
+                打开 Claude Desktop
+                <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-right-outline"></use></svg>
+              </button>
+            </div>
+          </header>
+
+          <section aria-labelledby="models-title">
+            <div class="section-head">
+              <div>
+                <h2 id="models-title">Claude Desktop 里可选的模型</h2>
+                <p class="section-sub">三个入口，分别指向一个真实模型。</p>
+              </div>
+              <a class="link" href="models.html">
+                调整位置
+                <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-chevron-right-outline"></use></svg>
+              </a>
+            </div>
+
+            <div class="model-panel">
+              <article class="model-row">
+                <span class="model-glyph glyph-deepseek" aria-hidden="true">D</span>
+                <div class="model-info">
+                  <div class="model-title-line">
+                    <h3>DeepSeek V4 Pro</h3>
+                    <span class="slot-pill">Opus 档</span>
+                  </div>
+                  <p class="model-meta">
+                    <span>DeepSeek 直连</span><span class="sep">·</span><span>按量计费</span>
+                  </p>
+                </div>
+                <code class="model-id">deepseek-v4-pro</code>
+              </article>
+
+              <article class="model-row">
+                <span class="model-glyph glyph-claude" aria-hidden="true">C</span>
+                <div class="model-info">
+                  <div class="model-title-line">
+                    <h3>Claude Sonnet 5.5</h3>
+                    <span class="slot-pill">Sonnet 档</span>
+                  </div>
+                  <p class="model-meta">
+                    <span>Command Code</span><span class="sep">·</span><span>5 小时额度</span>
+                  </p>
+                </div>
+                <code class="model-id">claude-sonnet-5-5</code>
+              </article>
+
+              <article class="model-row">
+                <span class="model-glyph glyph-deepseek" aria-hidden="true">D</span>
+                <div class="model-info">
+                  <div class="model-title-line">
+                    <h3>DeepSeek Flash</h3>
+                    <span class="slot-pill">Haiku 档</span>
+                  </div>
+                  <p class="model-meta">
+                    <span>DeepSeek 直连</span><span class="sep">·</span><span>按量计费</span>
+                  </p>
+                </div>
+                <code class="model-id">deepseek-flash</code>
+              </article>
+            </div>
+
+            <p class="footnote">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-info-circle-outline"></use></svg>
+              <span
+                >三个位置对应模型选择器里的三个入口。换模型后，Claude Desktop
+                会自动重新打开以读取新配置。</span
+              >
+            </p>
+          </section>
+
+          <section class="usage-band" aria-label="本次启动以来的用量">
+            <div>
+              <p class="usage-eyebrow">本次启动以来</p>
+              <p class="usage-figures">
+                <span class="figure"><strong>79</strong><span>次请求</span></span>
+                <span class="figure"><strong>2,734,471</strong><span>tokens</span></span>
+              </p>
+            </div>
+            <p class="usage-side">输入 2,630,179<span class="sep">·</span>输出 104,292</p>
+          </section>
+        </main>
+      </div>
+
+      <footer class="statusbar">
+        <span class="status-group"><span class="status-dot"></span>网关运行中 · 127.0.0.1:8787</span>
+        <span class="status-right">模型坞 0.2.0</span>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-circle-check-outline"></use></svg>
+      <span id="toastText"></span>
+    </div>
+
+    <script>
+      const toast = document.getElementById("toast");
+      const toastText = document.getElementById("toastText");
+      let toastTimer;
+
+      function showToast(message) {
+        toastText.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+      }
+
+      document.getElementById("openClaude").addEventListener("click", () => {
+        showToast("正在打开 Claude Desktop…");
+      });
+    </script>
+  </body>
+</html>

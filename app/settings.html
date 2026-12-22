@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline';" />
-    <title>Claude × OpenRouter</title>
+    <title>Claude Gateway</title>
     <style>
       :root {
         --bg: #1c1c1e;
@@ -17,6 +17,7 @@
         --amber: #ff9f0a;
       }
       * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       body {
         margin: 0;
         font: 13px/1.5 system-ui, -apple-system, sans-serif;
@@ -73,7 +74,7 @@
         font-size: 11px;
       }
       label { color: var(--muted); display: block; margin: 10px 0 4px; }
-      input[type="text"], input[type="number"] {
+      input[type="text"], input[type="number"], input[type="password"], select {
         width: 100%;
         background: var(--bg);
         border: 1px solid var(--border);
@@ -82,7 +83,8 @@
         padding: 8px 10px;
         font: inherit;
       }
-      input:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+      select { appearance: auto; }
+      input:focus, select:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
       .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
       button {
         background: var(--accent);
@@ -112,6 +114,28 @@
         white-space: pre-wrap;
       }
       .hint { color: var(--muted); font-size: 11px; margin-top: 4px; }
+      .segmented { display: flex; gap: 8px; flex-wrap: wrap; }
+      .segmented label {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .segmented label:has(input:checked) {
+        border-color: var(--accent);
+        background: rgba(10, 132, 255, .16);
+      }
+      .segmented input { accent-color: var(--accent); }
+      .cc-tools { display: flex; gap: 8px; align-items: flex-end; }
+      .cc-tools .grow { flex: 1; min-width: 0; }
+      .key-row { display: flex; gap: 8px; align-items: flex-end; }
+      .key-row .grow { flex: 1; }
+      .tag { color: var(--muted); font-size: 11px; }
       @media (max-width: 430px) {
         header { padding: 14px 16px; }
         main { padding: 14px 16px; }
@@ -122,9 +146,19 @@
   <body>
     <header>
       <span id="trayDot" class="dot"></span>
-      <h1>Claude&nbsp;×&nbsp;OpenRouter</h1>
+      <h1 id="appTitle">Claude&nbsp;×&nbsp;OpenRouter</h1>
     </header>
     <main>
+      <div class="card">
+        <h2>Inference source</h2>
+        <div class="segmented">
+          <label><input type="radio" name="source" value="openrouter" /> OpenRouter</label>
+          <label><input type="radio" name="source" value="codex" /> Codex OAuth</label>
+          <label><input type="radio" name="source" value="commandcode" /> Command Code</label>
+        </div>
+        <p class="hint">Switching sources restarts the gateway and re-points Claude Desktop.</p>
+      </div>
+
       <div class="card">
         <h2>Status</h2>
         <div class="row">
@@ -135,6 +169,7 @@
           <div class="status"><span id="authDot" class="dot"></span><span id="authText">—</span></div>
           <button id="signInBtn" class="secondary">Sign in to OpenRouter…</button>
         </div>
+        <p id="authHint" class="hint"></p>
       </div>
 
       <div class="card">
@@ -178,8 +213,45 @@
 
       <div class="card">
         <h2>Model &amp; routing</h2>
-        <label for="upstreamModel">OpenRouter model</label>
-        <input id="upstreamModel" type="text" placeholder="anthropic/claude-sonnet-4.5" />
+
+        <div class="source-panel" data-source="openrouter">
+          <label for="upstreamModel">OpenRouter model</label>
+          <input id="upstreamModel" type="text" placeholder="anthropic/claude-sonnet-4.5" />
+        </div>
+
+        <div class="source-panel" data-source="codex">
+          <label for="codexModel">Codex model</label>
+          <input id="codexModel" type="text" placeholder="gpt-5.5" />
+          <p class="hint">Sign in first with <code>codex login</code> on this machine.</p>
+        </div>
+
+        <div class="source-panel" data-source="commandcode">
+          <label for="ccSearch">Search Command Code models</label>
+          <div class="cc-tools">
+            <div class="grow">
+              <input id="ccSearch" type="text" placeholder="Filter by name, id, or vendor" />
+            </div>
+          </div>
+          <label for="ccModelSelect">Model catalog</label>
+          <select id="ccModelSelect"></select>
+          <p id="ccCatalogHint" class="hint">—</p>
+
+          <label for="commandcodeModel">Command Code upstream model</label>
+          <input id="commandcodeModel" type="text" placeholder="claude-sonnet-5-5" />
+
+          <label for="commandcodeBaseUrl">Base URL override (optional)</label>
+          <input id="commandcodeBaseUrl" type="text" placeholder="https://api.commandcode.ai/provider" />
+
+          <label for="ccKey">API key</label>
+          <div class="key-row">
+            <div class="grow">
+              <input id="ccKey" type="password" placeholder="Paste a Command Code API key" autocomplete="off" />
+            </div>
+            <button id="saveKeyBtn" class="secondary">Save key</button>
+          </div>
+          <p id="ccKeyHint" class="hint">—</p>
+        </div>
+
         <label for="routeModel">Route name Claude Desktop sees</label>
         <input id="routeModel" type="text" placeholder="claude-sonnet-4-5" />
         <div class="row" style="gap:12px;align-items:flex-end">

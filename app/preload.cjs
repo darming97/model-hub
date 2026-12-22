@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("api", {
   getState: () => ipcRenderer.invoke("get-state"),
   getLogs: () => ipcRenderer.invoke("get-logs"),
+  getCommandCodeModels: () => ipcRenderer.invoke("get-commandcode-models"),
+  saveCommandCodeKey: (key) => ipcRenderer.invoke("save-commandcode-key", key),
   saveSettings: (patch) => ipcRenderer.invoke("save-settings", patch),
   signIn: () => ipcRenderer.invoke("sign-in"),
   configure: () => ipcRenderer.invoke("configure"),

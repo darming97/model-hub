@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="dsh-design" content="desktop 1080x800" />
+    <title>接入平台 · 模型坞</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div class="window">
+      <div class="titlebar" aria-hidden="true">
+        <div></div>
+        <div class="window-title">模型坞</div>
+        <div></div>
+      </div>
+
+      <div class="workspace">
+        <aside class="sidebar">
+          <a class="brand" href="index.html" aria-label="模型坞概览">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="brand-text"><strong>模型坞</strong><span>Claude Desktop</span></span>
+          </a>
+
+          <nav class="nav" aria-label="主导航">
+            <span class="nav-label">工作区</span>
+            <a class="nav-item" href="index.html">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-home-outline"></use></svg>
+              <span>概览</span>
+            </a>
+            <a class="nav-item" href="models.html">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-adjustments-outline"></use></svg>
+              <span>模型</span>
+              <span class="nav-count">3</span>
+            </a>
+            <a class="nav-item" href="providers.html" aria-current="page">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-key-outline"></use></svg>
+              <span>平台</span>
+              <span class="nav-count">2</span>
+            </a>
+          </nav>
+
+          <div class="sidebar-spacer"></div>
+
+          <div class="side-note">
+            <div class="side-note-label">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-info-circle-outline"></use></svg>
+              <span>只在这台 Mac 上运行</span>
+            </div>
+            <p>密钥只保存在本机，不会写进 Claude Desktop 的配置。</p>
+          </div>
+        </aside>
+
+        <main class="main">
+          <a class="back-link" href="providers.html">
+            <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-arrow-right-outline"></use></svg>
+            平台
+          </a>
+
+          <header class="page-head compact">
+            <div class="page-heading">
+              <p class="kicker">接入平台</p>
+              <h1>接入 OpenRouter 的模型。</h1>
+              <p class="lede">
+                填入接口地址和 Key，验证连接后模型坞会自动读取可用模型。任何 OpenAI 或 Anthropic 兼容的平台都可以这样接入。
+              </p>
+            </div>
+          </header>
+
+          <div class="add-layout">
+            <section class="form-panel" aria-labelledby="connection-title">
+              <div class="panel-head">
+                <div>
+                  <h2 id="connection-title">连接信息</h2>
+                  <p class="panel-sub">下面已经按 OpenRouter 的例子填好，换平台时改这几项就行。</p>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-top">
+                  <label for="providerName">显示名称</label>
+                  <span class="field-note">只用于在模型坞里识别它</span>
+                </div>
+                <input class="text-input" id="providerName" type="text" value="OpenRouter" autocomplete="off" />
+              </div>
+
+              <div class="field">
+                <div class="field-top">
+                  <span class="field-label" id="protocol-label">接口协议</span>
+                  <span class="field-note">按平台提供的 API 类型选</span>
+                </div>
+                <div class="protocol-options" role="radiogroup" aria-labelledby="protocol-label">
+                  <label class="protocol-option">
+                    <input type="radio" name="protocol" value="openai" checked />
+                    OpenAI 兼容
+                  </label>
+                  <label class="protocol-option">
+                    <input type="radio" name="protocol" value="anthropic" />
+                    Anthropic 兼容
+                  </label>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="field-top">
+                  <label for="providerBaseUrl">Base URL</label>
+                  <span class="field-note">不含具体的 /chat/completions</span>
+                </div>
+                <input
+                  class="text-input mono"
+                  id="providerBaseUrl"
+                  type="text"
+                  value="https://openrouter.ai/api/v1"
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="field">
+                <div class="field-top">
+                  <label for="providerKey">API Key</label>
+                  <span class="field-note">只保存在这台 Mac</span>
+                </div>
+                <input
+                  class="text-input mono"
+                  id="providerKey"
+                  type="password"
+                  value="sk-or-v1-00000000000000000000000000000000"
+                  placeholder="粘贴平台的 API Key"
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+              </div>
+
+              <p class="form-footnote">
+                <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-lock-outline"></use></svg>
+                <span
+                  >接入后会使用模型坞的本地网关，不需要手动改 Claude Desktop
+                  的配置。密钥不会写进 Claude 的配置文件。</span
+                >
+              </p>
+            </section>
+
+            <section class="discovery-panel" aria-labelledby="discovery-title">
+              <div class="discovery-head">
+                <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-circle-check-outline"></use></svg>
+                <h2 id="discovery-title">连接成功</h2>
+                <span class="discovery-count">读取到 3 个模型</span>
+              </div>
+              <p class="panel-sub">这是 OpenRouter 返回的模型列表。勾选要加入模型库的模型。</p>
+
+              <div class="pick-list" id="pickList" role="group" aria-label="选择要加入模型库的模型">
+                <label class="pick-row">
+                  <input type="checkbox" checked />
+                  <span class="pick-glyph glyph-claude" aria-hidden="true">C</span>
+                  <span class="pick-text">
+                    <span class="pick-name">Claude Sonnet 4.5</span>
+                    <span class="pick-id">anthropic/claude-sonnet-4.5</span>
+                  </span>
+                </label>
+
+                <label class="pick-row">
+                  <input type="checkbox" checked />
+                  <span class="pick-glyph glyph-neutral" aria-hidden="true">G</span>
+                  <span class="pick-text">
+                    <span class="pick-name">GPT-5.5</span>
+                    <span class="pick-id">openai/gpt-5.5</span>
+                  </span>
+                </label>
+
+                <label class="pick-row">
+                  <input type="checkbox" />
+                  <span class="pick-glyph glyph-neutral" aria-hidden="true">G</span>
+                  <span class="pick-text">
+                    <span class="pick-name">Gemini 3.8 Flash</span>
+                    <span class="pick-id">google/gemini-3.8-flash</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="manual-model">
+                <span>没看到要用的模型？</span>
+                <button class="link-button" id="manualModel" type="button">
+                  手动填写模型 ID
+                  <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-plus-outline"></use></svg>
+                </button>
+              </div>
+            </section>
+          </div>
+
+          <div class="apply-bar">
+            <div class="apply-copy">
+              <strong id="saveTitle">保存后，2 个模型会进入模型库</strong>
+              <div class="apply-line">
+                <span>OpenRouter</span>
+                <span aria-hidden="true">·</span>
+                <span>已验证连接</span>
+                <span aria-hidden="true">·</span>
+                <span>不会替换现在的 3 个位置</span>
+              </div>
+            </div>
+            <div class="apply-side">
+              <button class="btn btn-primary" id="saveProvider" type="button">保存并加入模型库 (2)</button>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <footer class="statusbar">
+        <span class="status-group"><span class="status-dot"></span>网关运行中 · 127.0.0.1:8787</span>
+        <span class="status-right">模型坞 0.2.0</span>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-circle-check-outline"></use></svg>
+      <span id="toastText"></span>
+    </div>
+
+    <script>
+      const pickList = document.getElementById("pickList");
+      const checks = [...pickList.querySelectorAll('input[type="checkbox"]')];
+      const saveButton = document.getElementById("saveProvider");
+      const saveTitle = document.getElementById("saveTitle");
+      const toast = document.getElementById("toast");
+      const toastText = document.getElementById("toastText");
+      let toastTimer;
+
+      function selectedCount() {
+        return checks.filter((check) => check.checked).length;
+      }
+
+      function updateSave() {
+        const count = selectedCount();
+        saveButton.disabled = count === 0;
+        saveButton.textContent =
+          count === 0 ? "先选择至少一个模型" : `保存并加入模型库 (${count})`;
+        saveTitle.textContent =
+          count === 0
+            ? "勾选要加入模型库的模型"
+            : `保存后，${count} 个模型会进入模型库`;
+      }
+
+      function showToast(message) {
+        toastText.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+      }
+
+      checks.forEach((check) => check.addEventListener("change", updateSave));
+
+      saveButton.addEventListener("click", () => {
+        showToast("已加入模型库。去「模型」页把它们分配给 Claude 的位置。");
+      });
+
+      document.getElementById("manualModel").addEventListener("click", () => {
+        showToast("设计演示：这里会打开手动填写模型 ID 的输入。");
+      });
+
+      updateSave();
+    </script>
+  </body>
+</html>

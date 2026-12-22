@@ -5,21 +5,24 @@
 [![Node.js >=18.17](https://img.shields.io/badge/node-%3E%3D18.17-339933?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](#requirements)
 
-**claude-desktop-gateway runs Claude Desktop on OpenRouter models or a ChatGPT
-Codex OAuth backend**, using Claude Desktop's own supported third-party ("3P")
-inference mode. It's a small local HTTP gateway plus setup scripts — no
-patching, no reverse-engineered protocol, no Anthropic API key required.
+**claude-desktop-gateway runs Claude Desktop on OpenRouter models, a ChatGPT
+Codex OAuth backend, or Command Code models**, using Claude Desktop's own
+supported third-party ("3P") inference mode. It's a small local HTTP gateway
+plus setup scripts — no patching, no reverse-engineered protocol, no Anthropic
+API key required.
 
 ```
 Claude Desktop -> local gateway -> OpenRouter Anthropic-compatible /v1/messages
 Claude Desktop -> local gateway -> ChatGPT Codex OAuth Responses API
+Claude Desktop -> local gateway -> Command Code (Anthropic + OpenAI compatible)
 ```
 
-The gateway keeps your OpenRouter API key (or Codex/Hermes OAuth token) out
-of Claude Desktop's own config, and maps the model route Claude Desktop
-expects (`claude-sonnet-4-5`) to whichever upstream model you actually want —
-any [OpenRouter](https://openrouter.ai) model (GPT, Gemini, Llama, DeepSeek,
-Grok, and more), or GPT-5.5 models via a Codex OAuth backend.
+The gateway keeps your OpenRouter API key, Codex/Hermes OAuth token, or
+Command Code API key out of Claude Desktop's own config, and maps the model
+route Claude Desktop expects (`claude-sonnet-4-5`) to whichever upstream model
+you actually want — any [OpenRouter](https://openrouter.ai) model (GPT, Gemini,
+Llama, DeepSeek, Grok, and more), GPT-5.5 models via a Codex OAuth backend, or
+one of the 94 models in Command Code's catalog.
 
 ## Table of contents
 
@@ -30,6 +33,7 @@ Grok, and more), or GPT-5.5 models via a Codex OAuth backend.
 - [Switching back to official Claude Desktop](#switching-back-to-official-claude-desktop)
 - [Desktop app](#desktop-app-recommended-for-non-technical-users)
 - [Codex OAuth / GPT models](#codex-oauth--gpt-models)
+- [Command Code](#command-code)
 - [Using a different OpenRouter model](#using-a-different-openrouter-model)
 - [Native wrappers](#native-wrappers)
 - [Platform paths](#platform-paths)
@@ -57,6 +61,11 @@ OpenRouter or a Codex OAuth backend.
 - **Codex OAuth gateway** (`src/codex-oauth-gateway.mjs`) — same
   Anthropic-shaped local API, forwarded to the ChatGPT Codex backend using
   local Codex CLI / Hermes OAuth tokens, with automatic token refresh.
+- **Command Code gateway** (`src/commandcode-gateway.mjs`) — the same local
+  API again, routed per model: Claude models go straight to Command Code's
+  Anthropic-compatible endpoint, everything else is translated to
+  `/chat/completions` and back. Ships a cached 94-model catalog with a
+  built-in snapshot fallback.
 - **One-command Claude Desktop configuration**
   (`scripts/configure-openrouter.mjs`) — writes Claude Desktop's 3P config to
   the correct per-OS location.
@@ -148,6 +157,8 @@ npm run app      # launch the tray app
 
 From the tray menu (or the **Settings…** window) you can:
 
+- **Pick a source** — switch between OpenRouter, Codex OAuth, and Command
+  Code; the gateway restarts automatically.
 - **Sign in to OpenRouter** — runs the PKCE OAuth flow in your browser.
 - **Start / Stop gateway** — supervises the gateway process; the tray icon
   turns green when `/health` is live.
@@ -206,6 +217,107 @@ Desktop's 3P mode expects a Claude-looking model label. That label is only
 the route Claude Desktop sees; the gateway logs `Codex upstream model: ...`
 for the real model sent upstream.
 
+## Command Code
+
+[Command Code](https://commandcode.ai) exposes two inference protocols under
+one provider base URL:
+
+- `POST /provider/v1/messages` — Anthropic-compatible, Claude models only
+  (requires `anthropic-version: 2023-06-01`).
+- `POST /provider/v1/chat/completions` — OpenAI-compatible, for every other
+  model. Some models also support `/provider/v1/responses`.
+
+The gateway picks the endpoint per model from the catalog's
+`supported_endpoints` field instead of guessing. Claude models are proxied
+almost transparently; everything else is translated both ways (tools, tool
+results, images, reasoning traces, usage, and SSE).
+
+One-minute setup:
+
+```bash
+npm run configure-commandcode     # point Claude Desktop at the local gateway
+export COMMANDCODE_API_KEY=...    # or save the key in the desktop app
+npm run commandcode               # start the gateway
+```
+
+Relaunch Claude Desktop afterwards. The desktop app does the same from
+**Settings → Inference source → Command Code**: paste the key, pick a model,
+click **Save key**, then **Configure Claude Desktop**.
+
+By default Claude Desktop sees `claude-sonnet-4-5` and the gateway forwards to
+`claude-sonnet-5-5`. Pin a different upstream model with
+`COMMANDCODE_MODEL=<model-id>`. When the upstream model is a real catalog id,
+the route name may be that id too (for example `claude-sonnet-5-5`), so the
+model picker shows the real name.
+
+### Model catalog
+
+`GET /v1/models` proxies Command Code's public model list (no auth required)
+and caches it for 10 minutes (`COMMANDCODE_MODELS_TTL_MS`). If the catalog is
+unreachable, the gateway serves the last cached copy, or the built-in snapshot
+in `src/commandcode-model-catalog.mjs`; it never returns a 500 just because the
+catalog is down.
+
+Catalog verified against `GET https://api.commandcode.ai/provider/v1/models`
+on **2026-10-28**: 94 models — 11 Claude (1M context, except
+`claude-haiku-4-5-20251001` at 200K) and 83 OpenAI-compatible chat models,
+72 of which also advertise `/responses`. Treat the live endpoint as
+authoritative if these numbers drift; `supported_endpoints` is the routing
+source of truth.
+
+Vision is per model, not global. The live catalog does not expose image
+capability, so the snapshot carries `vision`/`reasoning` flags derived from
+[models.dev](https://models.dev). For a model without a known vision flag, the
+gateway replaces image blocks with a text placeholder and logs one warning
+instead of failing the request. Claude models accept images natively.
+
+### Environment variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `COMMANDCODE_API_KEY` | — | API key; wins over the credential file |
+| `COMMANDCODE_AUTH_FILE` | platform path (below) | JSON file containing `{ "key": "..." }` |
+| `COMMANDCODE_MODEL` | `claude-sonnet-5-5` | Upstream model for every request |
+| `COMMANDCODE_BASE_URL` | `https://api.commandcode.ai/provider` | Upstream provider base URL |
+| `COMMANDCODE_GATEWAY_HOST` | `127.0.0.1` | Local listen host |
+| `COMMANDCODE_GATEWAY_PORT` | `8787` | Local listen port |
+| `COMMANDCODE_CONNECT_TIMEOUT_MS` | `30000` | Time allowed to receive upstream headers |
+| `COMMANDCODE_TIMEOUT_MS` | `300000` | Whole-request timeout |
+| `COMMANDCODE_MODELS_TTL_MS` | `600000` | Catalog cache lifetime |
+| `CLAUDE_ROUTE_MODEL` | `claude-sonnet-4-5` | Route name Claude Desktop sees |
+
+### What the translation covers
+
+- `system` (string or text blocks) → a `system` message.
+- `tools` / `tool_choice` → OpenAI function definitions; `tool_use` ↔
+  `tool_calls` and `tool_result` ↔ `role: "tool"`, with `tool_use_id` aligned
+  to `tool_calls[].id`.
+- Anthropic images (base64 or URL) → OpenAI `image_url` data URLs, subject to
+  the per-model vision flag described above.
+- Upstream `reasoning_content` → an Anthropic `thinking` block; it never leaks
+  into the answer text.
+- Stop reasons: `tool_calls` → `tool_use`, `length` → `max_tokens`,
+  `stop` → `end_turn`, content filtering → `refusal`.
+- Usage: `prompt_tokens` → `input_tokens`, `completion_tokens` →
+  `output_tokens`, `prompt_tokens_details.cached_tokens` →
+  `cache_read_input_tokens`.
+- Streaming in both directions, including `[DONE]`, keep-alive frames, and
+  client aborts (pressing Stop in Claude Desktop closes the upstream request).
+
+### Troubleshooting
+
+- **401 `authentication_error`** — no key or a wrong key. Save it in the
+  desktop app or export `COMMANDCODE_API_KEY`.
+- **429 `rate_limit_error`** — the upstream `retry-after` header is forwarded;
+  wait and retry.
+- **400 `invalid_request_error`** — the upstream body is passed through
+  verbatim. A common cause is sending a non-Claude model to the `/messages`
+  endpoint; the gateway normally prevents this through catalog routing.
+- **Claude Desktop rejects the model** — the route name must keep looking like
+  a Claude model. Leave `CLAUDE_ROUTE_MODEL` at its default.
+- **Images ignored on a chat model** — the model is not in the vision snapshot;
+  check the warning in the gateway log.
+
 ## Using a different OpenRouter model
 
 macOS/Linux:
@@ -245,20 +357,24 @@ macOS/Linux:
 
 ```bash
 ./scripts/configure-openrouter.sh
+./scripts/configure-commandcode.sh
 ./scripts/restore-claude.sh
 ./scripts/login-openrouter.sh
 ./scripts/run-openrouter-gateway.sh
 ./scripts/run-codex-gateway.sh
+./scripts/run-commandcode-gateway.sh
 ```
 
 Windows:
 
 ```bat
 .\scripts\configure-openrouter.cmd
+.\scripts\configure-commandcode.cmd
 .\scripts\restore-claude.cmd
 .\scripts\login-openrouter.cmd
 .\scripts\run-openrouter-gateway.cmd
 .\scripts\run-codex-gateway.cmd
+.\scripts\run-commandcode-gateway.cmd
 ```
 
 ## Platform paths
@@ -279,8 +395,17 @@ OpenRouter OAuth credential:
 | Windows | `%LOCALAPPDATA%\claude-openrouter-gateway\openrouter.json` |
 | Linux | `${XDG_CONFIG_HOME:-~/.config}/claude-openrouter-gateway/openrouter.json` |
 
-Set `CLAUDE_3P_DIR` to override the Claude Desktop config root, or
-`OPENROUTER_AUTH_FILE` to override the OpenRouter credential file.
+Command Code credential:
+
+| OS | Path |
+| --- | --- |
+| macOS | `~/Library/Application Support/claude-commandcode-gateway/commandcode.json` |
+| Windows | `%LOCALAPPDATA%\claude-commandcode-gateway\commandcode.json` |
+| Linux | `${XDG_CONFIG_HOME:-~/.config}/claude-commandcode-gateway/commandcode.json` |
+
+Set `CLAUDE_3P_DIR` to override the Claude Desktop config root,
+`OPENROUTER_AUTH_FILE` to override the OpenRouter credential file, or
+`COMMANDCODE_AUTH_FILE` to override the Command Code credential file.
 
 Codex OAuth credential lookup:
 
@@ -294,8 +419,10 @@ refresh token and writes the rotated token pair back to the same file.
 ## Layout
 
 ```
-src/          # local OpenRouter and Codex OAuth gateways
+src/          # local OpenRouter, Codex OAuth, and Command Code gateways
+src/commandcode-model-catalog.mjs  # built-in 94-model snapshot
 scripts/      # config + gateway launch helpers
+test/         # node:test suites (fetch stubs, no network)
 app/          # optional Electron tray app
 package.json
 ```
@@ -328,14 +455,15 @@ called.
 **Where are my API keys and OAuth tokens stored?**
 Locally, outside Claude Desktop's own config — see [Platform
 paths](#platform-paths). They're never sent anywhere except the configured
-upstream (OpenRouter or the Codex backend).
+upstream (OpenRouter, the Codex backend, or Command Code).
 
 **What happens if the gateway isn't running?**
 Claude Desktop will fail inference against `http://127.0.0.1:8787` (or
-whatever host/port you configured). Start the gateway (`npm run gateway` or
-`npm run codex`) before launching Claude Desktop, or run `npm run restore`
-(or click **Restore official Claude Desktop** in the tray app) to switch
-Claude Desktop back to official, Anthropic-hosted mode instead.
+whatever host/port you configured). Start the gateway (`npm run gateway`,
+`npm run codex`, or `npm run commandcode`) before launching Claude Desktop, or
+run `npm run restore` (or click **Restore official Claude Desktop** in the
+tray app) to switch Claude Desktop back to official, Anthropic-hosted mode
+instead.
 
 **Does this work on Windows and Linux, not just macOS?**
 Yes — the CLI, scripts, and Electron app are all cross-platform; see
@@ -353,6 +481,10 @@ Yes — the CLI, scripts, and Electron app are all cross-platform; see
 - Codex OAuth uses existing local Codex/Hermes OAuth tokens. The gateway
   does not print tokens and sends them only to the configured Codex
   backend.
+- The Command Code API key is stored in a `0600` JSON file outside Claude
+  Desktop's config (or read from `COMMANDCODE_API_KEY`). It is never written
+  into Claude Desktop's 3P config, never logged, and never included in
+  `/health` — only a boolean `hasAuth` is exposed.
 - If the gateway is not running, Claude Desktop will fail inference against
   `http://127.0.0.1:8787`. Run `npm run restore` to switch Claude Desktop
   back to official, Anthropic-hosted mode.

@@ -3,3 +3,5 @@ dist/
 package-lock.json
 app/assets/*.png
 .context-workspace/
+
+.DS_Store

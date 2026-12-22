@@ -41,3 +41,25 @@ export function defaultOpenRouterAuthFile() {
 
   return path.join(userConfigDir("claude-openrouter-gateway"), "openrouter.json");
 }
+
+export function defaultCommandCodeAuthFile() {
+  if (process.env.COMMANDCODE_AUTH_FILE) {
+    return path.resolve(process.env.COMMANDCODE_AUTH_FILE);
+  }
+
+  return path.join(
+    userConfigDir("claude-commandcode-gateway"),
+    "commandcode.json",
+  );
+}
+
+export function defaultDeepSeekAuthFile() {
+  if (process.env.DEEPSEEK_AUTH_FILE) {
+    return path.resolve(process.env.DEEPSEEK_AUTH_FILE);
+  }
+
+  return path.join(
+    userConfigDir("claude-commandcode-gateway"),
+    "deepseek.json",
+  );
+}

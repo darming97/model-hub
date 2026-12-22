@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="dsh-design" content="desktop 1080x800" />
+    <title>平台 · 模型坞</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div class="window">
+      <div class="titlebar" aria-hidden="true">
+        <div></div>
+        <div class="window-title">模型坞</div>
+        <div></div>
+      </div>
+
+      <div class="workspace">
+        <aside class="sidebar">
+          <a class="brand" href="index.html" aria-label="模型坞概览">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="brand-text"><strong>模型坞</strong><span>Claude Desktop</span></span>
+          </a>
+
+          <nav class="nav" aria-label="主导航">
+            <span class="nav-label">工作区</span>
+            <a class="nav-item" href="index.html">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-home-outline"></use></svg>
+              <span>概览</span>
+            </a>
+            <a class="nav-item" href="models.html">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-adjustments-outline"></use></svg>
+              <span>模型</span>
+              <span class="nav-count">3</span>
+            </a>
+            <a class="nav-item" href="providers.html" aria-current="page">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-key-outline"></use></svg>
+              <span>平台</span>
+              <span class="nav-count">2</span>
+            </a>
+          </nav>
+
+          <div class="sidebar-spacer"></div>
+
+          <div class="side-note">
+            <div class="side-note-label">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-info-circle-outline"></use></svg>
+              <span>只在这台 Mac 上运行</span>
+            </div>
+            <p>密钥只保存在本机，不会写进 Claude Desktop 的配置。</p>
+          </div>
+        </aside>
+
+        <main class="main">
+          <header class="page-head">
+            <div class="page-heading">
+              <p class="kicker">平台</p>
+              <h1>接入你的模型平台。</h1>
+              <p class="lede">
+                填入 API Key 和接口地址，模型坞会验证连接、读取可用模型，并把它们加入「模型」页。之后在 Claude Desktop 里直接用。
+              </p>
+            </div>
+            <div class="head-actions">
+              <span class="ready">
+                <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-circle-check-outline"></use></svg>
+                2 个平台已连接
+              </span>
+              <a class="btn btn-primary" href="provider-add.html">
+                接入新平台
+                <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-plus-outline"></use></svg>
+              </a>
+            </div>
+          </header>
+
+          <section aria-labelledby="providers-title">
+            <div class="section-head">
+              <div>
+                <h2 id="providers-title">已接入的平台</h2>
+                <p class="section-sub">每个平台保留自己的密钥、接口和模型列表。</p>
+              </div>
+              <span class="section-meta">2 个平台 · 96 个模型</span>
+            </div>
+
+            <div class="model-panel source-list">
+              <article class="source-row">
+                <span class="model-glyph glyph-deepseek" aria-hidden="true">D</span>
+                <div class="source-main">
+                  <div class="source-title-line">
+                    <h3>DeepSeek</h3>
+                    <span class="slot-pill">Anthropic 兼容</span>
+                  </div>
+                  <p class="source-url">https://api.deepseek.com/anthropic</p>
+                </div>
+                <div class="source-status">
+                  <span class="source-health"><span class="source-dot"></span>已连接</span>
+                  <span class="source-count">2 个模型</span>
+                </div>
+                <span class="source-key">
+                  <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-lock-outline"></use></svg>
+                  Key 已保存
+                </span>
+                <button class="btn btn-secondary btn-sm" type="button" aria-label="管理 DeepSeek 平台">管理</button>
+              </article>
+
+              <article class="source-row">
+                <span class="model-glyph glyph-claude" aria-hidden="true">C</span>
+                <div class="source-main">
+                  <div class="source-title-line">
+                    <h3>Command Code</h3>
+                    <span class="slot-pill">Anthropic + OpenAI</span>
+                  </div>
+                  <p class="source-url">https://api.commandcode.ai/provider</p>
+                </div>
+                <div class="source-status">
+                  <span class="source-health"><span class="source-dot"></span>已连接</span>
+                  <span class="source-count">94 个模型</span>
+                </div>
+                <span class="source-key">
+                  <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-lock-outline"></use></svg>
+                  Key 已保存
+                </span>
+                <button class="btn btn-secondary btn-sm" type="button" aria-label="管理 Command Code 平台">管理</button>
+              </article>
+            </div>
+
+            <p class="source-footnote">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-refresh-outline"></use></svg>
+              <span>更换平台或密钥后，会重新验证连接并同步模型库；你分配好的 Claude 位置也会跟着更新。</span>
+            </p>
+
+            <div class="template-block">
+              <p class="template-title">还可以接入这些平台</p>
+              <div class="template-tags" aria-label="可接入的平台示例">
+                <span class="template-tag">OpenRouter</span>
+                <span class="template-tag">OpenAI</span>
+                <span class="template-tag">Anthropic</span>
+                <span class="template-tag">Kimi</span>
+                <span class="template-tag">Qwen</span>
+                <span class="template-tag">Ollama</span>
+                <span class="template-tag">自定义兼容接口</span>
+              </div>
+              <p class="template-description">
+                只要平台提供 OpenAI 兼容或 Anthropic 兼容接口，就能按同一流程接入。平台不提供模型列表时，也可以手动填写模型 ID；密钥只保存在本机。
+              </p>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <footer class="statusbar">
+        <span class="status-group"><span class="status-dot"></span>网关运行中 · 127.0.0.1:8787</span>
+        <span class="status-right">模型坞 0.2.0</span>
+      </footer>
+    </div>
+  </body>
+</html>

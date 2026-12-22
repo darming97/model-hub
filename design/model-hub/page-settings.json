@@ -1,0 +1,29 @@
+{
+  "screens": {
+    "index.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1080x800"
+      }
+    },
+    "models.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1080x800"
+      }
+    },
+    "providers.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1080x800"
+      }
+    },
+    "provider-add.html": {
+      "original": {
+        "kind": "desktop",
+        "size": "1080x800"
+      }
+    }
+  },
+  "format": "dsh-design-studio/page-settings@1"
+}

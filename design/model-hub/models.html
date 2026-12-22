@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="dsh-design" content="desktop 1080x800" />
+    <title>模型 · 模型坞</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div class="window">
+      <div class="titlebar" aria-hidden="true">
+        <div></div>
+        <div class="window-title">模型坞</div>
+        <div></div>
+      </div>
+
+      <div class="workspace">
+        <aside class="sidebar">
+          <a class="brand" href="index.html" aria-label="模型坞概览">
+            <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="brand-text"><strong>模型坞</strong><span>Claude Desktop</span></span>
+          </a>
+
+          <nav class="nav" aria-label="主导航">
+            <span class="nav-label">工作区</span>
+            <a class="nav-item" href="index.html">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-home-outline"></use></svg>
+              <span>概览</span>
+            </a>
+            <a class="nav-item" href="models.html" aria-current="page">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-adjustments-outline"></use></svg>
+              <span>模型</span>
+              <span class="nav-count">3</span>
+            </a>
+            <a class="nav-item" href="providers.html">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-key-outline"></use></svg>
+              <span>平台</span>
+              <span class="nav-count">2</span>
+            </a>
+          </nav>
+
+          <div class="sidebar-spacer"></div>
+
+          <div class="side-note">
+            <div class="side-note-label">
+              <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-info-circle-outline"></use></svg>
+              <span>只在这台 Mac 上运行</span>
+            </div>
+            <p>密钥只保存在本机，不会写进 Claude Desktop 的配置。</p>
+          </div>
+        </aside>
+
+        <main class="main">
+          <header class="page-head compact">
+            <div class="page-heading">
+              <p class="kicker">模型</p>
+              <h1>给三个位置挑模型</h1>
+              <p class="lede">
+                Claude Desktop 只显示三个入口。先选一个要调整的位置，再从已接入平台的模型库里挑一个；其它位置不受影响。
+              </p>
+            </div>
+          </header>
+
+          <div class="slot-picker" role="tablist" aria-label="Claude Desktop 的三个模型位置">
+            <button
+              class="slot-tab"
+              type="button"
+              role="tab"
+              id="slot-opus"
+              aria-selected="false"
+              aria-controls="library-list"
+              tabindex="-1"
+              data-slot="opus"
+            >
+              <span class="slot-top">
+                <span class="slot-kicker">OPUS 档</span>
+                <span class="slot-check" aria-hidden="true">
+                  <svg class="icon"><use href="icons.svg#ic-tabler-circle-check-filled"></use></svg>
+                </span>
+              </span>
+              <span class="slot-model" data-slot-model>DeepSeek V4 Pro</span>
+              <span class="slot-source" data-slot-source>DeepSeek 直连 · 按量计费</span>
+            </button>
+
+            <button
+              class="slot-tab"
+              type="button"
+              role="tab"
+              id="slot-sonnet"
+              aria-selected="true"
+              aria-controls="library-list"
+              tabindex="0"
+              data-slot="sonnet"
+            >
+              <span class="slot-top">
+                <span class="slot-kicker">SONNET 档</span>
+                <span class="slot-check" aria-hidden="true">
+                  <svg class="icon"><use href="icons.svg#ic-tabler-circle-check-filled"></use></svg>
+                </span>
+              </span>
+              <span class="slot-model" data-slot-model>Claude Sonnet 5.5</span>
+              <span class="slot-source" data-slot-source>Command Code · 5 小时额度</span>
+            </button>
+
+            <button
+              class="slot-tab"
+              type="button"
+              role="tab"
+              id="slot-haiku"
+              aria-selected="false"
+              aria-controls="library-list"
+              tabindex="-1"
+              data-slot="haiku"
+            >
+              <span class="slot-top">
+                <span class="slot-kicker">HAIKU 档</span>
+                <span class="slot-check" aria-hidden="true">
+                  <svg class="icon"><use href="icons.svg#ic-tabler-circle-check-filled"></use></svg>
+                </span>
+              </span>
+              <span class="slot-model" data-slot-model>DeepSeek Flash</span>
+              <span class="slot-source" data-slot-source>DeepSeek 直连 · 按量计费</span>
+            </button>
+          </div>
+
+          <section class="library" aria-label="可选模型">
+            <div class="library-bar">
+              <div class="search-wrap">
+                <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-search-outline"></use></svg>
+                <input
+                  class="search"
+                  id="modelSearch"
+                  type="text"
+                  placeholder="搜索模型或 ID"
+                  aria-label="搜索模型或 ID"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </div>
+              <div class="filters" role="group" aria-label="按模型来源筛选">
+                <button class="filter" type="button" data-filter="all" aria-pressed="true">全部</button>
+                <button class="filter" type="button" data-filter="deepseek" aria-pressed="false">DeepSeek</button>
+                <button class="filter" type="button" data-filter="commandcode" aria-pressed="false">Command Code</button>
+              </div>
+            </div>
+
+            <div class="library-list" id="library-list" role="radiogroup" aria-label="可选的模型">
+              <div class="group" data-kind="deepseek">
+                <div class="group-head">
+                  <span class="group-name">DeepSeek 直连</span>
+                  <span class="group-note">按量计费 · 不占 Command Code 额度</span>
+                </div>
+
+                <button
+                  class="model-option"
+                  type="button"
+                  role="radio"
+                  aria-checked="true"
+                  data-model="DeepSeek V4 Pro"
+                  data-model-id="deepseek-v4-pro"
+                  data-kind="deepseek"
+                  data-source-text="DeepSeek 直连 · 按量计费"
+                >
+                  <span class="option-glyph glyph-deepseek" aria-hidden="true">D</span>
+                  <span class="option-text">
+                    <span class="option-name">DeepSeek V4 Pro</span>
+                    <span class="option-id">deepseek-v4-pro</span>
+                  </span>
+                  <span class="option-check" aria-hidden="true"></span>
+                </button>
+
+                <button
+                  class="model-option"
+                  type="button"
+                  role="radio"
+                  aria-checked="false"
+                  data-model="DeepSeek Flash"
+                  data-model-id="deepseek-flash"
+                  data-kind="deepseek"
+                  data-source-text="DeepSeek 直连 · 按量计费"
+                >
+                  <span class="option-glyph glyph-deepseek" aria-hidden="true">D</span>
+                  <span class="option-text">
+                    <span class="option-name">DeepSeek Flash</span>
+                    <span class="option-id">deepseek-flash</span>
+                  </span>
+                  <span class="option-check" aria-hidden="true"></span>
+                </button>
+              </div>
+
+              <div class="group" data-kind="commandcode">
+                <div class="group-head">
+                  <span class="group-name">Command Code</span>
+                  <span class="group-note">消耗套餐的 5 小时额度</span>
+                </div>
+
+                <button
+                  class="model-option"
+                  type="button"
+                  role="radio"
+                  aria-checked="false"
+                  data-model="Claude Sonnet 5.5"
+                  data-model-id="claude-sonnet-5-5"
+                  data-kind="commandcode"
+                  data-source-text="Command Code · 5 小时额度"
+                >
+                  <span class="option-glyph glyph-claude" aria-hidden="true">C</span>
+                  <span class="option-text">
+                    <span class="option-name">Claude Sonnet 5.5</span>
+                    <span class="option-id">claude-sonnet-5-5</span>
+                  </span>
+                  <span class="option-check" aria-hidden="true"></span>
+                </button>
+
+                <button
+                  class="model-option"
+                  type="button"
+                  role="radio"
+                  aria-checked="false"
+                  data-model="Claude Haiku 5.5"
+                  data-model-id="claude-haiku-5-5"
+                  data-kind="commandcode"
+                  data-source-text="Command Code · 5 小时额度"
+                >
+                  <span class="option-glyph glyph-claude" aria-hidden="true">C</span>
+                  <span class="option-text">
+                    <span class="option-name">Claude Haiku 5.5</span>
+                    <span class="option-id">claude-haiku-5-5</span>
+                  </span>
+                  <span class="option-check" aria-hidden="true"></span>
+                </button>
+
+                <button
+                  class="model-option"
+                  type="button"
+                  role="radio"
+                  aria-checked="false"
+                  data-model="GLM-5.3"
+                  data-model-id="zai-org/GLM-5.3"
+                  data-kind="commandcode"
+                  data-source-text="Command Code · 5 小时额度"
+                >
+                  <span class="option-glyph glyph-claude" aria-hidden="true">G</span>
+                  <span class="option-text">
+                    <span class="option-name">GLM-5.3</span>
+                    <span class="option-id">zai-org/GLM-5.3</span>
+                  </span>
+                  <span class="option-check" aria-hidden="true"></span>
+                </button>
+
+                <button
+                  class="model-option"
+                  type="button"
+                  role="radio"
+                  aria-checked="false"
+                  data-model="Kimi K3"
+                  data-model-id="moonshotai/Kimi-K3"
+                  data-kind="commandcode"
+                  data-source-text="Command Code · 5 小时额度"
+                >
+                  <span class="option-glyph glyph-claude" aria-hidden="true">K</span>
+                  <span class="option-text">
+                    <span class="option-name">Kimi K3</span>
+                    <span class="option-id">moonshotai/Kimi-K3</span>
+                  </span>
+                  <span class="option-check" aria-hidden="true"></span>
+                </button>
+              </div>
+
+              <div class="empty-state" id="emptyState">
+                <strong>没有找到匹配的模型</strong>
+                <p>换个关键词，或切回“全部”看看。</p>
+              </div>
+            </div>
+          </section>
+
+          <div class="apply-bar">
+            <div class="apply-copy">
+              <strong id="applyTitle">把 Sonnet 档换成 DeepSeek Flash</strong>
+              <div class="apply-line">
+                <span id="applyFrom">Claude Sonnet 5.5</span>
+                <span class="arrow" aria-hidden="true">→</span>
+                <span class="to" id="applyTo">DeepSeek Flash</span>
+                <span aria-hidden="true">·</span>
+                <span id="applySource">DeepSeek 直连 · 按量计费</span>
+              </div>
+            </div>
+            <div class="apply-side">
+              <span class="apply-note">会重新打开 Claude Desktop</span>
+              <button class="btn btn-primary" id="applyBtn" type="button">应用并重启 Claude</button>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <footer class="statusbar">
+        <span class="status-group"><span class="status-dot"></span>网关运行中 · 127.0.0.1:8787</span>
+        <span class="status-right">模型坞 0.2.0</span>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <svg class="icon" aria-hidden="true"><use href="icons.svg#ic-tabler-circle-check-outline"></use></svg>
+      <span id="toastText"></span>
+    </div>
+
+    <script>
+      const slots = {
+        opus: {
+          current: "DeepSeek V4 Pro",
+          source: "DeepSeek 直连 · 按量计费",
+          candidate: "DeepSeek V4 Pro",
+        },
+        sonnet: {
+          current: "Claude Sonnet 5.5",
+          source: "Command Code · 5 小时额度",
+          candidate: "DeepSeek Flash",
+        },
+        haiku: {
+          current: "DeepSeek Flash",
+          source: "DeepSeek 直连 · 按量计费",
+          candidate: "DeepSeek Flash",
+        },
+      };
+      const slotNames = { opus: "Opus", sonnet: "Sonnet", haiku: "Haiku" };
+      const tabs = [...document.querySelectorAll(".slot-tab")];
+      const options = [...document.querySelectorAll(".model-option")];
+      const groups = [...document.querySelectorAll(".group")];
+      const filters = [...document.querySelectorAll(".filter")];
+      const searchInput = document.getElementById("modelSearch");
+      const emptyState = document.getElementById("emptyState");
+      const applyBtn = document.getElementById("applyBtn");
+      const applyTitle = document.getElementById("applyTitle");
+      const applyFrom = document.getElementById("applyFrom");
+      const applyTo = document.getElementById("applyTo");
+      const applySource = document.getElementById("applySource");
+      const toast = document.getElementById("toast");
+      const toastText = document.getElementById("toastText");
+
+      let activeSlot = "sonnet";
+      let activeFilter = "all";
+      let toastTimer;
+      let applyTimer;
+
+      function optionFor(name) {
+        return options.find((option) => option.dataset.model === name);
+      }
+
+      function showToast(message) {
+        toastText.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+      }
+
+      function renderSelection() {
+        const slot = slots[activeSlot];
+        tabs.forEach((tab) => {
+          const selected = tab.dataset.slot === activeSlot;
+          tab.setAttribute("aria-selected", String(selected));
+          tab.tabIndex = selected ? 0 : -1;
+        });
+        options.forEach((option) => {
+          option.setAttribute(
+            "aria-checked",
+            String(option.dataset.model === slot.candidate),
+          );
+        });
+
+        const candidate = optionFor(slot.candidate);
+        const changed = slot.candidate !== slot.current;
+        applyTitle.textContent = changed
+          ? `把 ${slotNames[activeSlot]} 档换成 ${slot.candidate}`
+          : `${slotNames[activeSlot]} 档已经是 ${slot.candidate}`;
+        applyFrom.textContent = slot.current;
+        applyTo.textContent = slot.candidate;
+        applySource.textContent = candidate.dataset.sourceText;
+        applyBtn.disabled = !changed;
+        applyBtn.textContent = changed ? "应用并重启 Claude" : "已是当前模型";
+
+        tabs.forEach((tab) => {
+          if (tab.dataset.slot !== activeSlot) return;
+          tab.querySelector("[data-slot-model]").textContent = slot.current;
+          tab.querySelector("[data-slot-source]").textContent = slot.source;
+        });
+      }
+
+      function renderFilter() {
+        const query = searchInput.value.trim().toLowerCase();
+        let visibleCount = 0;
+
+        groups.forEach((group) => {
+          let groupVisible = 0;
+          group.querySelectorAll(".model-option").forEach((option) => {
+            const matchesKind =
+              activeFilter === "all" || option.dataset.kind === activeFilter;
+            const haystack = `${option.dataset.model} ${option.dataset.modelId}`.toLowerCase();
+            const visible = matchesKind && (!query || haystack.includes(query));
+            option.hidden = !visible;
+            if (visible) groupVisible += 1;
+          });
+          group.hidden = groupVisible === 0;
+          visibleCount += groupVisible;
+        });
+
+        emptyState.classList.toggle("show", visibleCount === 0);
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          activeSlot = tab.dataset.slot;
+          renderSelection();
+        });
+        tab.addEventListener("keydown", (event) => {
+          if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+          event.preventDefault();
+          const index = tabs.indexOf(tab);
+          const delta = event.key === "ArrowRight" ? 1 : -1;
+          const next = tabs[(index + delta + tabs.length) % tabs.length];
+          activeSlot = next.dataset.slot;
+          renderSelection();
+          next.focus();
+        });
+      });
+
+      options.forEach((option) => {
+        option.addEventListener("click", () => {
+          slots[activeSlot].candidate = option.dataset.model;
+          renderSelection();
+        });
+      });
+
+      filters.forEach((filter) => {
+        filter.addEventListener("click", () => {
+          activeFilter = filter.dataset.filter;
+          filters.forEach((item) =>
+            item.setAttribute("aria-pressed", String(item === filter)),
+          );
+          renderFilter();
+        });
+      });
+
+      searchInput.addEventListener("input", renderFilter);
+
+      applyBtn.addEventListener("click", () => {
+        const slot = slots[activeSlot];
+        const option = optionFor(slot.candidate);
+        slot.current = slot.candidate;
+        slot.source = option.dataset.sourceText;
+        clearTimeout(applyTimer);
+        showToast("已应用。Claude Desktop 正在重新打开…");
+        renderSelection();
+        applyTimer = setTimeout(() => {
+          showToast(`${slot.current} 已就位，Claude Desktop 已重新打开。`);
+        }, 1600);
+      });
+
+      renderSelection();
+      renderFilter();
+    </script>
+  </body>
+</html>
