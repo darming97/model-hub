@@ -41,7 +41,7 @@
 安装平台并验证连接 → 模型入库 → 分配到三个位置 → 应用并重启 Claude → Claude Desktop 使用模型
 ```
 
-**已经验证**：Vitest 单元/集成/React 测试（16 个文件、109 个测试）、TypeScript 检查、electron-vite 构建、Playwright Electron 端到端流程（临时目录 + 本地假平台 + 真实本地网关）、electron-builder 打包与打包应用启动冒烟。
+**已经验证**：Vitest 单元/集成/React 测试（17 个文件、110 个测试）、TypeScript 检查、electron-vite 构建、Playwright Electron 端到端流程（临时目录 + 本地假平台 + 真实本地网关）、electron-builder 打包与打包应用启动冒烟。
 
 **尚在路线图里**（欢迎贡献）：
 

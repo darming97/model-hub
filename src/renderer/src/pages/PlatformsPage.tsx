@@ -37,6 +37,8 @@ export function PlatformsPage() {
       if (result.ok) {
         const count = result.models.length;
         showToast({ kind: "success", message: `${provider.name} 连接正常，平台返回 ${count} 个模型。` });
+      } else if (result.code === "model_list_unsupported") {
+        showToast({ kind: "info", message: `${provider.name} 没有模型列表接口；现有模型仍可使用，也可以手动添加模型 ID。` });
       } else {
         showToast({ kind: "error", message: `${provider.name}：${result.message}` });
       }
@@ -101,7 +103,9 @@ export function PlatformsPage() {
         {providers.length ? (
           <div className="model-panel source-list">
             {providers.map((provider) => {
-              const invalid = provider.lastValidation?.ok === false;
+              const invalid =
+                provider.lastValidation?.ok === false &&
+                provider.lastValidation.code !== "model_list_unsupported";
               return (
                 <article className="source-row" key={provider.id}>
                   <span className={`model-glyph ${providerGlyphClass(provider)}`} aria-hidden="true">
