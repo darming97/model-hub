@@ -60,6 +60,7 @@ function createWindow(): void {
     minHeight: 680,
     show: false,
     title: "模型坞",
+    titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
     backgroundColor: "#f3f4ef",
     webPreferences: {
       preload,
@@ -144,9 +145,17 @@ async function bootstrap(): Promise<void> {
     log,
     onStatus: () => appService?.notifyRuntimeChanged(),
   });
+  const disableClaudeProcessControl = process.env.MODEL_HUB_DISABLE_CLAUDE_CONTROL === "1";
   const claude = new ClaudeDesktopService({
     claudeDir: process.env.CLAUDE_3P_DIR || undefined,
     backupDir: join(userData, "backups", "claude-3p"),
+    ...(disableClaudeProcessControl
+      ? {
+          isClaudeRunning: async () => false,
+          quitClaude: async () => {},
+          launchClaude: async () => {},
+        }
+      : {}),
   });
   appService = new AppService({
     stateStore,
