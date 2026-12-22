@@ -40,11 +40,11 @@
 安装平台并验证连接 → 模型入库 → 分配到三个位置 → 应用并重启 Claude → Claude Desktop 使用模型
 ```
 
-**已经验证**：Vitest 单元/集成/React 测试（15 个文件、98 个测试）、TypeScript 检查、electron-vite 构建、Playwright Electron 端到端流程（临时目录 + 本地假平台 + 真实本地网关）、electron-builder 打包与打包应用启动冒烟。
+**已经验证**：Vitest 单元/集成/React 测试（16 个文件、103 个测试）、TypeScript 检查、electron-vite 构建、Playwright Electron 端到端流程（临时目录 + 本地假平台 + 真实本地网关）、electron-builder 打包与打包应用启动冒烟。
 
 **尚在路线图里**（欢迎贡献）：
 
-- 把旧配置导入规划器接到界面/CLI（`src/main/services/legacy-import.ts` 已有单测，但尚未接入 UI）；
+- 旧配置迁移的可视化向导（当前已有命令行入口 `--import-legacy`，见下）；
 - 从旧 Electron 设置窗 + Tkinter 切换器 + launchd 的完整迁移向导（本仓库仍保留旧 CLI 路径）；
 - OpenRouter PKCE / Codex OAuth 特殊适配器；
 - 登录自启开关、网关异常自动重连；
@@ -75,6 +75,16 @@ npm start
 
 使用步骤：左侧 **平台 → 接入新平台** 填 Key 与 Base URL → **验证并读取模型** → 勾选模型保存 → 左侧 **模型** 分配 Opus / Sonnet / Haiku → **应用并重启 Claude** → 回到 **概览** 打开 Claude Desktop。回官方模式：概览页底部 **恢复官方模式**（带确认并会重启 Claude）。
 
+### 从旧版迁移已有 Key 与位置
+
+先退出旧版网关，再以 `--import-legacy` 启动新应用一次；它只读取旧 Claude 3P 配置、`channels.json` 和旧 Key 文件，不会覆盖已配置的目标状态：
+
+```bash
+# 先确保旧 launchd 网关已停用并备份旧配置
+/Applications/模型坞.app/Contents/MacOS/模型坞 --import-legacy
+```
+
+导入后：已识别的平台与 Key 写入新应用（Key 加密），当前生效位置保留；缺失凭据、缺少 channels 或标签冲突会记入日志而不瞎猜。之后正常打开应用即可，不需要再带 `--import-legacy`。
 ## 开发
 
 ```bash

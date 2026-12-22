@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import {
   SLOT_IDS,
@@ -72,6 +73,32 @@ function str(value: unknown): string {
 function keyFrom(value: unknown): string | undefined {
   if (!isRecord(value)) return undefined;
   return str(value.key) || str(value.apiKey) || undefined;
+}
+
+
+export function defaultLegacyImportPaths(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+  home: string = os.homedir(),
+): LegacyImportPaths {
+  const configDir = (name: string): string => {
+    if (platform === "darwin") return path.join(home, "Library", "Application Support", name);
+    if (platform === "win32") {
+      const base = env.LOCALAPPDATA || path.join(home, "AppData", "Local");
+      return path.join(base, name);
+    }
+    return path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), name);
+  };
+  const codexHome = env.CODEX_HOME || path.join(home, ".codex");
+  return {
+    claude3pDir: env.CLAUDE_3P_DIR
+      ? path.resolve(env.CLAUDE_3P_DIR)
+      : configDir("Claude-3p"),
+    gatewayDir: configDir("claude-commandcode-gateway"),
+    electronSettingsFile: path.join(configDir("claude-openrouter-gateway"), "app-settings.json"),
+    openrouterAuthFile: path.join(configDir("claude-openrouter-gateway"), "openrouter.json"),
+    codexAuthFile: env.CODEX_AUTH_FILE ? path.resolve(env.CODEX_AUTH_FILE) : path.join(codexHome, "auth.json"),
+  };
 }
 
 export async function planLegacyImport(paths: LegacyImportPaths): Promise<LegacyImportPlan> {

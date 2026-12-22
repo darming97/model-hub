@@ -13,6 +13,8 @@ import { registerIpc } from "./ipc.js";
 import { AppService } from "./services/app-service.js";
 import { ClaudeDesktopService } from "./services/claude-service.js";
 import { GatewaySupervisor } from "./services/gateway-supervisor.js";
+import { applyLegacyImport } from "./services/legacy-import-apply.js";
+import { defaultLegacyImportPaths, planLegacyImport } from "./services/legacy-import.js";
 import { ProviderService } from "./services/provider-service.js";
 import { SecretStore, type SecretCrypto } from "./services/secret-store.js";
 import { StateStore } from "./services/state-store.js";
@@ -141,6 +143,44 @@ function electronSecretCrypto(): SecretCrypto {
   };
 }
 
+async function importLegacyIfRequested(stateStore: StateStore, secretStore: SecretStore): Promise<void> {
+  const requested =
+    process.argv.includes("--import-legacy") || process.env.MODEL_HUB_IMPORT_LEGACY === "1";
+  if (!requested) return;
+  log("legacy import requested");
+  try {
+    const plan = await planLegacyImport(defaultLegacyImportPaths());
+    const applied = await applyLegacyImport(plan, {
+      stateStore,
+      secretStore,
+      launchAtLogin: true,
+    });
+    if (!applied.ok) {
+      log(`legacy import failed: ${applied.error.code} ${applied.error.message}`);
+      return;
+    }
+    const usedSlots = Object.entries(applied.value.state.slots)
+      .filter(([, slot]) => slot.modelRef)
+      .map(([slotId]) => slotId)
+      .join(",");
+    log(
+      `legacy import ok: providers=${applied.value.importedProviders} secrets=${applied.value.importedSecrets} slots=${usedSlots || "none"} unresolved=${plan.unresolved.length} conflicts=${plan.conflicts.length}`,
+    );
+  } catch (error) {
+    log(`legacy import error: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+function applyLoginItemPreference(openAtLogin: boolean): void {
+  if (!app.isPackaged || process.env.MODEL_HUB_USER_DATA || process.env.MODEL_HUB_PORT) return;
+  try {
+    app.setLoginItemSettings({ openAtLogin });
+    log(`login item openAtLogin=${openAtLogin}`);
+  } catch (error) {
+    log(`login item update failed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
 async function bootstrap(): Promise<void> {
   const userData = app.getPath("userData");
   const envPort = Number(process.env.MODEL_HUB_PORT);
@@ -149,6 +189,8 @@ async function bootstrap(): Promise<void> {
 
   const stateStore = new StateStore(userData);
   const secretStore = new SecretStore(userData, electronSecretCrypto());
+  log(`data directory: ${userData}`);
+  await importLegacyIfRequested(stateStore, secretStore);
   const providerService = new ProviderService({ secretStore });
   const gateway = new GatewaySupervisor({
     entryPath: join(here, "gateway.js"),
@@ -180,6 +222,7 @@ async function bootstrap(): Promise<void> {
   registerIpc(appService, () => mainWindow);
   const initialized = await appService.initialize();
   if (!initialized.ok) log(`initialize failed: ${initialized.error.message}`);
+  else applyLoginItemPreference(initialized.value.state.settings.launchAtLogin);
   log("model hub main process ready");
   if (process.platform === "darwin") app.dock?.hide();
   createTray();
