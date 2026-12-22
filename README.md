@@ -1,5 +1,8 @@
 # 模型坞 · claude-desktop-gateway
 
+
+<img src="brand/mark.svg" width="68" height="68" alt="模型坞标识" align="right" />
+
 [![CI](https://github.com/luckeyfaraday/claude-desktop-gateway/actions/workflows/ci.yml/badge.svg)](https://github.com/luckeyfaraday/claude-desktop-gateway/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Node.js >=18.17](https://img.shields.io/badge/node-%3E%3D18.17-339933?logo=node.js&logoColor=white)](https://nodejs.org)
@@ -552,3 +555,5 @@ Bug reports, feature requests, and pull requests are welcome — see
 ## License
 
 [MIT](./LICENSE)
+
+产品标识「三轨入坞」的构成、颜色与使用规范见 [brand/README.md](./brand/README.md)。

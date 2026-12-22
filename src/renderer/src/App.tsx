@@ -15,6 +15,7 @@ import { ModelsPage } from "./pages/ModelsPage.js";
 import { PlatformsPage } from "./pages/PlatformsPage.js";
 import { ConnectPlatformPage } from "./pages/ConnectPlatformPage.js";
 import { formatNumber } from "./lib/slots.js";
+import { BrandMark } from "./components/BrandMark.js";
 
 const NAV_ITEMS: Array<{ id: PageId; label: string; icon: typeof IconHome }> = [
   { id: "overview", label: "概览", icon: IconHome },
@@ -29,11 +30,7 @@ function Sidebar() {
   return (
     <aside className="sidebar">
       <button className="brand brand-button" type="button" onClick={() => navigate("overview")} aria-label="模型坞概览">
-        <span className="brand-mark" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
+        <BrandMark />
         <span className="brand-text">
           <strong>模型坞</strong>
           <span>Claude Desktop</span>
@@ -134,7 +131,7 @@ export function App() {
     return (
       <div className="window">
         <div className="loading-screen">
-          <div className="brand-mark" aria-hidden="true"><i /><i /><i /></div>
+          <BrandMark />
           <p>{bridgeError ? "无法连接模型坞主进程。" : "正在打开模型坞…"}</p>
         </div>
       </div>

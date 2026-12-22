@@ -113,10 +113,22 @@ function refreshTrayMenu(): void {
 }
 
 function createTray(): void {
-  const iconPath = join(app.getAppPath(), "app", "assets", "tray-active.png");
-  let image = nativeImage.createFromPath(iconPath);
+  const assetsDir = join(app.getAppPath(), "app", "assets");
+  const isMac = process.platform === "darwin";
+  // The macOS menu bar always uses the monochrome template; the OS tints it
+  // for light/dark menu bars. Other platforms use the coloured dock mark.
+  let image = nativeImage.createFromPath(
+    join(assetsDir, isMac ? "tray-template.png" : "tray-active.png"),
+  );
+  if (isMac) image.setTemplateImage(true);
   if (image.isEmpty()) image = nativeImage.createEmpty();
-  tray = new Tray(image.isEmpty() ? nativeImage.createFromDataURL("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=") : image);
+  tray = new Tray(
+    image.isEmpty()
+      ? nativeImage.createFromDataURL(
+          "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+        )
+      : image,
+  );
   tray.on("click", () => showWindow());
   refreshTrayMenu();
 }

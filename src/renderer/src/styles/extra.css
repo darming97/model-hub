@@ -53,6 +53,11 @@ button.nav-button:hover {
   font-size: 13px;
 }
 
+.loading-screen .brand-mark {
+  width: 52px;
+  height: 52px;
+}
+
 .toast .icon {
   color: #c8f3dc;
 }
