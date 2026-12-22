@@ -24,7 +24,7 @@
   "author": "luckeyfaraday",
   "private": true,
   "type": "module",
-  "main": "app/main.mjs",
+  "main": "./out/main/index.js",
   "scripts": {
     "login": "node src/openrouter-oauth-login.mjs",
     "configure": "node scripts/configure-openrouter.mjs",
@@ -33,19 +33,38 @@
     "gateway": "node scripts/run-openrouter-gateway.mjs",
     "codex": "node scripts/run-codex-gateway.mjs",
     "commandcode": "node scripts/run-commandcode-gateway.mjs",
-    "test": "node --test test/commandcode-gateway.test.mjs",
+    "test": "vitest run",
     "icons": "node app/make-icons.mjs",
-    "app": "npm run icons && electron .",
+    "app": "npm run build && electron .",
     "dist": "npm run icons && electron-builder",
     "release": "npm run icons && electron-builder --publish always",
-    "check": "node --check src/platform-paths.mjs && node --check src/token-usage.mjs && node --check src/openrouter-oauth-login.mjs && node --check src/openrouter-gateway.mjs && node --check src/codex-oauth-gateway.mjs && node --check src/commandcode-gateway.mjs && node --check src/commandcode-model-catalog.mjs && node --check scripts/configure-openrouter.mjs && node --check scripts/configure-commandcode.mjs && node --check scripts/restore-claude.mjs && node --check scripts/run-openrouter-gateway.mjs && node --check scripts/run-codex-gateway.mjs && node --check scripts/run-commandcode-gateway.mjs && node --check app/main.mjs && node --check app/make-icons.mjs && node --check app/renderer.js && node --check app/preload.cjs"
+    "check": "node --check src/platform-paths.mjs && node --check src/token-usage.mjs && node --check src/openrouter-oauth-login.mjs && node --check src/openrouter-gateway.mjs && node --check src/codex-oauth-gateway.mjs && node --check src/commandcode-gateway.mjs && node --check src/commandcode-model-catalog.mjs && node --check scripts/configure-openrouter.mjs && node --check scripts/configure-commandcode.mjs && node --check scripts/restore-claude.mjs && node --check scripts/run-openrouter-gateway.mjs && node --check scripts/run-codex-gateway.mjs && node --check scripts/run-commandcode-gateway.mjs && node --check app/main.mjs && node --check app/make-icons.mjs && node --check app/renderer.js && node --check app/preload.cjs",
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron .",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
+    "test:unit": "vitest run tests/unit",
+    "app:legacy": "npm run icons && electron app/main.mjs"
   },
   "engines": {
     "node": ">=18.17"
   },
   "devDependencies": {
-    "electron": "^33.0.0",
-    "electron-builder": "^25.0.0"
+    "@playwright/test": "^1.66.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.2",
+    "electron-builder": "^25.0.0",
+    "electron-vite": "^6.0.0",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   },
   "build": {
     "appId": "dev.claudedesktopshim.gateway",
@@ -59,7 +78,9 @@
       "scripts/run-codex-gateway.mjs",
       "package.json"
     ],
-    "extraMetadata": { "main": "app/main.mjs" },
+    "extraMetadata": {
+      "main": "app/main.mjs"
+    },
     "publish": {
       "provider": "github",
       "owner": "luckeyfaraday",
@@ -67,18 +88,31 @@
       "releaseType": "release"
     },
     "linux": {
-      "target": ["AppImage"],
+      "target": [
+        "AppImage"
+      ],
       "category": "Utility",
       "icon": "app/assets/icon.png"
     },
     "mac": {
-      "target": ["dmg"],
+      "target": [
+        "dmg"
+      ],
       "category": "public.app-category.developer-tools",
       "icon": "app/assets/icon.png"
     },
     "win": {
-      "target": ["nsis"],
+      "target": [
+        "nsis"
+      ],
       "icon": "app/assets/icon.png"
     }
+  },
+  "dependencies": {
+    "@tabler/icons-react": "^3.61.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
   }
 }

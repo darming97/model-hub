@@ -5,3 +5,4 @@ app/assets/*.png
 .context-workspace/
 
 .DS_Store
+.superpowers/
